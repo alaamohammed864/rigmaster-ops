@@ -1288,6 +1288,338 @@ function addRR(){
   c.appendChild(d);
 }
 
+// ===================== 3D EQUIPMENT GALLERY =====================
+// Each card is a self-contained Three.js scene built from primitives in a
+// SolidWorks/Rock-style CAD aesthetic: brushed steel, hazard stripes, soft
+// industrial lighting, slow auto-rotation + drag-to-rotate interaction.
+function build3DGallery(){
+  const wrap=document.getElementById('g3wrap'); if(!wrap) return;
+
+  const MODELS=[
+    {id:'mobile',  ic:'🏗', tag:'CRITICAL', tagCls:'crit', ttl:'Mobile Crane',     sub:'رافعة متنقلة · 90 Ton', desc:'رافعة متنقلة هيدروليكية بذراع تلسكوبي رباعي المراحل، مقصورة مشغل، ودعامات outriggers.', specs:['SWL 90T','Boom 42m','4×Outriggers']},
+    {id:'crawler', ic:'🚧', tag:'HEAVY',    tagCls:'med',  ttl:'Crawler Crane',    sub:'رافعة زاحفة · 250 Ton', desc:'رافعة زاحفة بذراع شبكي معدني (Lattice) ومجنزرات للأرض غير المستوية.', specs:['SWL 250T','Lattice Boom','Tracks']},
+    {id:'tower',   ic:'🗼', tag:'STATIC',   tagCls:'safe', ttl:'Tower Crane',      sub:'رافعة برجية · 18 Ton',  desc:'برج عمودي مع ذراع أفقي ومضاد ثقل — تستخدم في المنشآت العالية والثابتة.', specs:['Jib 60m','Hook Height 80m','Slewing']},
+    {id:'forklift',ic:'🚜', tag:'PRE-USE',  tagCls:'safe', ttl:'Forklift',         sub:'رافعة شوكية · 5 Ton',   desc:'رافعة شوكية صناعية بصارية مزدوجة وشوكتين، مقصورة محمية ROPS/FOPS.', specs:['SWL 5T','Mast 4.5m','Diesel']},
+    {id:'manlift', ic:'🦺', tag:'AERIAL',   tagCls:'med',  ttl:'Man Lift / MEWP',  sub:'رافعة أفراد · 26m',     desc:'منصة عمل متحركة بذراع مفصلي وسلة عمل مجهزة بنقاط ربط للحزام.', specs:['Height 26m','Basket 230kg','Articulated']},
+    {id:'truck',   ic:'🚚', tag:'TRANSPORT',tagCls:'safe', ttl:'Cargo Truck',      sub:'شاحنة نقل · 40 Ton',    desc:'شاحنة نقل أحمال ثقيلة مع منصة مسطحة Flatbed وحاوية مؤمنة بأحزمة.', specs:['Capacity 40T','6×4 Drive','Flatbed']},
+    {id:'sling',   ic:'🪝', tag:'RIGGING',  tagCls:'safe', ttl:'Sling & Shackle',  sub:'ملحقات الرفع',           desc:'مجموعة Slings رباعية الأرجل مع Shackles معتمدة وحلقة Master Link مركزية.', specs:['4-Leg','WLL 12T','Bow Shackle']},
+    {id:'permit',  ic:'📄', tag:'PTW',      tagCls:'crit', ttl:'Permit to Work',   sub:'تصاريح العمل',           desc:'تصور ثلاثي الأبعاد لنظام التصاريح: Hot Work · Cold Work · Confined Space · Electrical Isolation.', specs:['Hot','Cold','Confined','LOTO']},
+    {id:'sep',     ic:'🛢', tag:'OIL & GAS',tagCls:'med',  ttl:'Separator Vessel', sub:'فاصل ثلاثي الطور',       desc:'وعاء ضغط أفقي ثلاثي الطور (Gas/Oil/Water) بفتحات Manway ومنصة Catwalk.', specs:['ASME VIII','3-Phase','150 PSI']},
+  ];
+
+  MODELS.forEach(m=>{
+    const card=document.createElement('div'); card.className='g3card';
+    card.innerHTML=`
+      <span class="g3tag ${m.tagCls}">${m.tag}</span>
+      <span class="g3hint">DRAG · SCROLL</span>
+      <canvas class="g3cv" id="g3_${m.id}"></canvas>
+      <div class="g3meta">
+        <div class="g3ttl"><span class="ic">${m.ic}</span>${m.ttl}</div>
+        <div class="g3sub">${m.sub}</div>
+        <div class="g3desc">${m.desc}</div>
+        <div class="g3spec">${m.specs.map(s=>`<span class="g3sp">${s}</span>`).join('')}</div>
+      </div>`;
+    wrap.appendChild(card);
+    requestAnimationFrame(()=>initMiniScene(m.id));
+  });
+}
+
+// Material helpers
+function _mat(c,met,rou,emi){const m=new THREE.MeshStandardMaterial({color:c,metalness:met??.7,roughness:rou??.35});if(emi){m.emissive=new THREE.Color(emi);m.emissiveIntensity=.18;}return m;}
+function _box(g,w,h,d,mat,x,y,z,rx,ry,rz){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;g.add(m);return m;}
+function _cyl(g,rt,rb,h,mat,x,y,z,rx,ry,rz,seg){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||20),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;g.add(m);return m;}
+function _torus(g,r,t,mat,x,y,z,rx){const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,28),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;g.add(m);return m;}
+
+// Scene factory — returns a THREE.Group
+function _buildModel(id){
+  const g=new THREE.Group();
+  const STEEL=_mat(0x4a5a78,.85,.35), DARK=_mat(0x1a2436,.5,.6), GOLD=_mat(0xf0a500,.6,.4,0xf0a500),
+        BLACK=_mat(0x0e1320,.4,.7), RED=_mat(0xc1121f,.5,.4), GLASS=new THREE.MeshStandardMaterial({color:0x6fa8dc,metalness:.2,roughness:.1,transparent:true,opacity:.45}),
+        RUBBER=_mat(0x10131a,.2,.95), CABLE=_mat(0x999aa8,.85,.3), HAZARD=_mat(0xffc107,.5,.4);
+
+  if(id==='mobile'){
+    // Carrier chassis
+    _box(g,4.4,.55,1.6,DARK,0,.55,0);
+    // Outriggers
+    [-1.7,1.7].forEach(x=>[-1,1].forEach(z=>{_box(g,.35,.2,.35,GOLD,x,.18,z*1.0);_cyl(g,.06,.06,.6,STEEL,x,.42,z*1.0);}));
+    // Cab
+    _box(g,1.1,.85,1.3,GOLD,-1.5,1.25,0); _box(g,1.05,.5,1.25,GLASS,-1.5,1.55,0);
+    // Slewing platform
+    _cyl(g,.9,.9,.25,STEEL,.4,1.0,0); _cyl(g,.7,.7,.5,GOLD,.4,1.4,0);
+    // Telescopic boom (3 sections)
+    const boomG=new THREE.Group(); boomG.position.set(.4,1.55,0);
+    _box(boomG,4.5,.45,.45,GOLD,2.0,0,0);
+    _box(boomG,4.0,.38,.38,_mat(0xd99500,.6,.4),2.6,0,0);
+    _box(boomG,3.5,.32,.32,_mat(0xb87a00,.6,.4),3.1,0,0);
+    // Hazard stripes
+    [0,1,2,3].forEach(i=>_box(boomG,.15,.46,.46,BLACK,1+i*1,0,0));
+    boomG.rotation.z=Math.PI/8; g.add(boomG);
+    // Hook
+    const hp=new THREE.Vector3(5.8,2.6,0);
+    _cyl(g,.04,.04,2.5,CABLE,hp.x,hp.y-1.0,hp.z);
+    _torus(g,.18,.06,GOLD,hp.x,hp.y-2.4,hp.z,Math.PI/2);
+    // Wheels
+    [-1.5,-.4,.7,1.6].forEach(x=>[-.7,.7].forEach(z=>{_cyl(g,.32,.32,.22,RUBBER,x,.32,z,0,0,Math.PI/2,18);}));
+  }
+  else if(id==='crawler'){
+    // Tracks
+    [-.8,.8].forEach(z=>{_box(g,3.6,.4,.55,BLACK,0,.2,z); for(let i=-3;i<=3;i++)_box(g,.4,.42,.55,DARK,i*.5,.2,z);});
+    // Body
+    _box(g,2.4,1.0,1.6,GOLD,0,.95,0); _box(g,1.0,.7,1.4,GLASS,-.6,1.6,0);
+    // Counterweight
+    _box(g,1.0,.6,1.7,RED,1.1,1.5,0);
+    // Lattice boom — 8 segments
+    const lb=new THREE.Group(); lb.position.set(.6,1.5,0);
+    for(let i=0;i<10;i++){
+      const sx=i*.7;
+      _box(lb,.04,.04,1.0,STEEL,sx,.25,0); _box(lb,.04,.04,1.0,STEEL,sx,-.25,0);
+      _box(lb,.7,.04,.04,STEEL,sx-.35,.25,.5); _box(lb,.7,.04,.04,STEEL,sx-.35,-.25,.5);
+      _box(lb,.7,.04,.04,STEEL,sx-.35,.25,-.5); _box(lb,.7,.04,.04,STEEL,sx-.35,-.25,-.5);
+      // diagonals
+      _box(lb,.04,.6,.04,STEEL,sx-.35,0,.5,0,0,Math.PI/4);
+      _box(lb,.04,.6,.04,STEEL,sx-.35,0,-.5,0,0,Math.PI/4);
+    }
+    lb.rotation.z=Math.PI/3.5; g.add(lb);
+    // Hook block
+    _cyl(g,.04,.04,3.5,CABLE,5.2,2.2,0);
+    _box(g,.4,.5,.4,GOLD,5.2,.45,0); _torus(g,.2,.06,GOLD,5.2,.15,0,Math.PI/2);
+  }
+  else if(id==='tower'){
+    // Base pad
+    _box(g,2.2,.3,2.2,DARK,0,.15,0);
+    // Vertical mast — lattice
+    for(let y=0;y<14;y++){
+      const yy=.4+y*.5;
+      [-.4,.4].forEach(x=>[-.4,.4].forEach(z=>_box(g,.06,.5,.06,STEEL,x,yy,z)));
+      if(y%2===0){[-.4,.4].forEach(z=>_box(g,.85,.05,.05,STEEL,0,yy+.25,z));}
+      if(y%2===0){[-.4,.4].forEach(x=>_box(g,.05,.05,.85,STEEL,x,yy+.25,0));}
+    }
+    // Cab + slewing
+    _box(g,1.4,.7,1.0,GOLD,0,7.7,0); _box(g,.8,.5,.95,GLASS,.3,8.05,0);
+    // Jib (front)
+    const jib=new THREE.Group(); jib.position.set(0,8.1,0);
+    for(let i=0;i<10;i++){
+      const xx=.5+i*.7;
+      _box(jib,.05,.04,.5,STEEL,xx,.2,.25); _box(jib,.05,.04,.5,STEEL,xx,.2,-.25);
+      _box(jib,.05,.04,.5,STEEL,xx,-.2,.25); _box(jib,.05,.04,.5,STEEL,xx,-.2,-.25);
+      _box(jib,.7,.04,.05,STEEL,xx,.2,0);
+    }
+    // Counter-jib + weight
+    for(let i=0;i<3;i++){const xx=-(.5+i*.7); _box(jib,.05,.04,.4,STEEL,xx,.2,.2); _box(jib,.05,.04,.4,STEEL,xx,.2,-.2);}
+    _box(jib,.9,.5,.8,RED,-2.3,0,0);
+    g.add(jib);
+    // Trolley + hook
+    _box(g,.35,.18,.6,GOLD,4.5,7.95,0);
+    _cyl(g,.03,.03,3.5,CABLE,4.5,6.2,0);
+    _box(g,.3,.35,.3,GOLD,4.5,4.3,0);
+  }
+  else if(id==='forklift'){
+    // Body
+    _box(g,2.4,1.1,1.4,GOLD,0,.85,0); _box(g,1.4,.6,1.35,RED,-.5,1.7,0);
+    _box(g,1.1,.7,1.3,GLASS,-.5,1.6,0);
+    // ROPS frame
+    [-.55,.55].forEach(x=>[-.55,.55].forEach(z=>_cyl(g,.05,.05,1.3,STEEL,x-.4,2.0,z)));
+    _box(g,1.3,.05,1.2,STEEL,-.4,2.65,0);
+    // Mast
+    [-.25,.25].forEach(x=>_box(g,.1,3.2,.1,STEEL,1.3+x*.0,1.6,x*.7));
+    _box(g,.4,.1,1.5,STEEL,1.3,3.1,0);
+    // Carriage + forks
+    _box(g,.15,.6,1.4,STEEL,1.5,1.0,0);
+    _box(g,1.2,.08,.18,HAZARD,2.2,.6,-.45);
+    _box(g,1.2,.08,.18,HAZARD,2.2,.6,.45);
+    // Wheels
+    [-.9,.9].forEach(x=>[-.7,.7].forEach(z=>_cyl(g,.4,.4,.25,RUBBER,x,.4,z,0,0,Math.PI/2,20)));
+  }
+  else if(id==='manlift'){
+    // Tracked base
+    _box(g,2.4,.5,1.2,DARK,0,.3,0);
+    [-.7,.7].forEach(z=>{for(let i=-2;i<=2;i++)_box(g,.4,.45,.4,BLACK,i*.5,.25,z);});
+    // Turret
+    _cyl(g,.55,.55,.4,GOLD,0,.75,0);
+    // Articulated boom — segment 1
+    const a1=new THREE.Group(); a1.position.set(0,1.0,0);
+    _box(a1,3.5,.35,.35,GOLD,1.6,0,0);
+    a1.rotation.z=.7; g.add(a1);
+    // Joint + segment 2
+    const a2=new THREE.Group(); a2.position.set(0,3.2,0);
+    _box(a2,3.0,.3,.3,_mat(0xd99500,.6,.4),1.4,0,0);
+    a2.rotation.z=-.4; g.add(a2);
+    // Basket
+    const bk=new THREE.Vector3(3.2,4.0,0);
+    _box(g,.9,.08,.9,STEEL,bk.x,bk.y-.4,bk.z);
+    [-.4,.4].forEach(x=>[-.4,.4].forEach(z=>_cyl(g,.03,.03,.9,STEEL,bk.x+x,bk.y,bk.z+z)));
+    [0,.3,.6,.9].forEach(y=>{[ -.4,.4].forEach(x=>_box(g,.85,.04,.04,STEEL,bk.x,bk.y-.35+y*.3,bk.z+x));});
+    // Warning beacon
+    _cyl(g,.08,.08,.15,RED,0,1.25,0);
+  }
+  else if(id==='truck'){
+    // Cab
+    _box(g,1.6,1.4,1.6,GOLD,-2.2,1.2,0); _box(g,1.5,.6,1.55,GLASS,-2.2,1.7,0);
+    _box(g,.4,.6,1.4,_mat(0x222a3d,.5,.5),-1.5,1.2,0);
+    // Chassis
+    _box(g,5.5,.25,1.5,DARK,.3,.7,0);
+    // Flatbed
+    _box(g,4.2,.15,1.7,STEEL,1.0,.92,0);
+    // Container cargo
+    _box(g,3.8,1.4,1.5,_mat(0x1f4068,.4,.6),1.0,1.7,0);
+    [-.5,.5].forEach(y=>_box(g,3.85,.06,1.55,_mat(0x2d5a8a,.5,.5),1.0,1.7+y,0));
+    // Hazard stripes on cab
+    _box(g,1.62,.15,1.62,HAZARD,-2.2,.6,0);
+    // Wheels (10-wheeler)
+    [-2.6,-.5,.5,1.5,2.5].forEach(x=>[-.85,.85].forEach(z=>_cyl(g,.45,.45,.3,RUBBER,x,.45,z,0,0,Math.PI/2,20)));
+    // Tie-down straps (visual)
+    [0,1.5,3].forEach(x=>_box(g,.05,1.5,1.7,RED,-.5+x,1.7,0));
+  }
+  else if(id==='sling'){
+    // Master link at top
+    _torus(g,.45,.1,GOLD,0,3.0,0,Math.PI/2);
+    // 4-leg slings
+    const corners=[[1.2,0,1.2],[-1.2,0,1.2],[1.2,0,-1.2],[-1.2,0,-1.2]];
+    corners.forEach(c=>{
+      // sling rope — calc midpoint
+      const len=Math.sqrt(c[0]*c[0]+9+c[2]*c[2]);
+      const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,len,10),CABLE);
+      cyl.position.set(c[0]/2,1.5,c[2]/2);
+      const dir=new THREE.Vector3(c[0]-0,0-3,c[2]-0).normalize();
+      const up=new THREE.Vector3(0,1,0);
+      const q=new THREE.Quaternion().setFromUnitVectors(up,dir.negate());
+      cyl.quaternion.copy(q); g.add(cyl);
+      // shackle at bottom
+      _torus(g,.18,.05,GOLD,c[0],.15,c[2],Math.PI/2);
+      _box(g,.4,.1,.1,STEEL,c[0],.05,c[2]);
+    });
+    // Load below — palletized crate
+    _box(g,2.6,.2,2.6,_mat(0x6b4423,.2,.8),0,-.2,0);
+    _box(g,2.4,1.0,2.4,_mat(0x8b5a2b,.2,.7),0,.4,0);
+    // hazard stripes
+    [0,.3,-.3].forEach(y=>_box(g,2.42,.08,2.42,HAZARD,0,.4+y,0));
+  }
+  else if(id==='permit'){
+    // Central document plate
+    _box(g,2.6,.1,3.4,_mat(0xf0e8d4,.1,.7),0,1.5,0);
+    _box(g,2.4,.12,.4,GOLD,0,1.57,1.4);
+    // 4 PTW pillars around
+    const ptw=[
+      {p:[2.2,0,2.2], c:0xc1121f, lbl:'HOT'},   // hot
+      {p:[-2.2,0,2.2],c:0x3d7fda, lbl:'COLD'},
+      {p:[2.2,0,-2.2],c:0xf4a261, lbl:'CONF'},
+      {p:[-2.2,0,-2.2],c:0x2a9d8f, lbl:'LOTO'},
+    ];
+    ptw.forEach(p=>{
+      _cyl(g,.3,.4,1.6,_mat(p.c,.5,.4,p.c),p.p[0],.8,p.p[2]);
+      _cyl(g,.45,.45,.1,STEEL,p.p[0],1.65,p.p[2]);
+      // beam to center
+      const ln=Math.sqrt(p.p[0]*p.p[0]+p.p[2]*p.p[2]);
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,ln,8),_mat(p.c,.3,.5,p.c));
+      c.position.set(p.p[0]/2,1.55,p.p[2]/2);
+      const dir=new THREE.Vector3(-p.p[0],0,-p.p[2]).normalize();
+      const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dir.x,0,dir.z).normalize());
+      // simple rotate around Y
+      c.rotation.z=Math.PI/2; c.rotation.y=Math.atan2(p.p[2],p.p[0]);
+      g.add(c);
+    });
+    // Center seal
+    _cyl(g,.5,.5,.2,GOLD,0,1.7,0);
+    _torus(g,.5,.06,GOLD,0,1.8,0,Math.PI/2);
+  }
+  else if(id==='sep'){
+    // Saddle supports
+    [-1.8,1.8].forEach(x=>{_box(g,.3,1.2,1.6,STEEL,x,.6,0);_box(g,.32,.1,1.7,DARK,x,1.2,0);});
+    // Main horizontal vessel
+    const ves=_cyl(g,.95,.95,4.6,_mat(0xb8c0d0,.85,.25),0,1.7,0,0,0,Math.PI/2,32);
+    // End caps (hemispherical-ish)
+    _cyl(g,.95,.6,.4,_mat(0xa8b0c0,.85,.25),2.4,1.7,0,0,0,Math.PI/2,32);
+    _cyl(g,.6,.95,.4,_mat(0xa8b0c0,.85,.25),-2.4,1.7,0,0,0,Math.PI/2,32);
+    // Manway
+    _cyl(g,.35,.35,.15,GOLD,0,2.65,0);
+    _torus(g,.35,.05,STEEL,0,2.72,0,Math.PI/2);
+    // Inlet/outlet nozzles
+    _cyl(g,.18,.18,.7,STEEL,2.0,2.4,0); _cyl(g,.18,.18,.7,STEEL,-2.0,2.4,0);
+    _cyl(g,.14,.14,.5,STEEL,-1.0,2.5,0); _cyl(g,.14,.14,.5,STEEL,1.0,2.5,0);
+    // Catwalk platform
+    _box(g,4.0,.05,.5,STEEL,0,2.85,0);
+    // Handrails
+    [-.25,.25].forEach(z=>{_box(g,4.0,.03,.03,GOLD,0,3.25,z);_box(g,4.0,.03,.03,GOLD,0,3.05,z);});
+    [-2,-1,0,1,2].forEach(x=>[-.25,.25].forEach(z=>_box(g,.03,.4,.03,GOLD,x,3.05,z)));
+    // Pressure gauge
+    _cyl(g,.18,.18,.08,RED,0,3.45,.0,Math.PI/2);
+  }
+  return g;
+}
+
+function initMiniScene(id){
+  const cv=document.getElementById('g3_'+id); if(!cv) return;
+  const w=cv.clientWidth||300, h=cv.clientHeight||230;
+  const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  ren.setPixelRatio(Math.min(window.devicePixelRatio,2)); ren.setSize(w,h,false);
+  const sc=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(38,w/h,.1,200);
+
+  // Industrial lighting setup
+  sc.add(new THREE.AmbientLight(0x2a3550,1.1));
+  const key=new THREE.DirectionalLight(0xffd070,1.6); key.position.set(8,12,6); sc.add(key);
+  const fill=new THREE.DirectionalLight(0x6fa8dc,.8); fill.position.set(-7,4,-5); sc.add(fill);
+  const rim=new THREE.PointLight(0xf0a500,1.0,30); rim.position.set(-4,8,8); sc.add(rim);
+
+  // Tech ground grid
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x0a0f1a,roughness:1,metalness:.2}));
+  gnd.rotation.x=-Math.PI/2; gnd.position.y=0; sc.add(gnd);
+  const grid=new THREE.GridHelper(18,18,0x1f2a44,0x14202f); grid.position.y=.001; sc.add(grid);
+
+  const model=_buildModel(id); sc.add(model);
+
+  // Auto frame the model
+  const box=new THREE.Box3().setFromObject(model);
+  const center=box.getCenter(new THREE.Vector3());
+  const size=box.getSize(new THREE.Vector3());
+  const radius=Math.max(size.x,size.y,size.z)*.9;
+  const dist=radius/Math.tan((cam.fov/2)*Math.PI/180)*1.4;
+  const camState={az:Math.PI/4, el:Math.PI/7, d:dist, tx:center.x, ty:center.y, tz:center.z};
+  function applyCam(){
+    cam.position.x=camState.tx+camState.d*Math.cos(camState.el)*Math.sin(camState.az);
+    cam.position.y=camState.ty+camState.d*Math.sin(camState.el);
+    cam.position.z=camState.tz+camState.d*Math.cos(camState.el)*Math.cos(camState.az);
+    cam.lookAt(camState.tx,camState.ty,camState.tz);
+  }
+  applyCam();
+
+  // Pointer drag → rotate / wheel → zoom
+  let drag=false, lx=0, ly=0;
+  cv.addEventListener('pointerdown',e=>{drag=true; lx=e.clientX; ly=e.clientY; cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointerup',  e=>{drag=false;});
+  cv.addEventListener('pointerleave',()=>drag=false);
+  cv.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+    camState.az -= dx*.008;
+    camState.el = Math.max(-Math.PI/2.3,Math.min(Math.PI/2.3, camState.el + dy*.008));
+    applyCam();
+  });
+  cv.addEventListener('wheel',e=>{
+    e.preventDefault();
+    camState.d=Math.max(radius*.6,Math.min(radius*4, camState.d*(1+e.deltaY*.0012)));
+    applyCam();
+  },{passive:false});
+
+  // Auto-rotate when not dragging
+  let visible=true;
+  const io=new IntersectionObserver(es=>es.forEach(e=>visible=e.isIntersecting),{threshold:.1});
+  io.observe(cv);
+
+  function loop(){
+    requestAnimationFrame(loop);
+    if(!visible) return;
+    if(!drag){ camState.az += .003; applyCam(); }
+    ren.render(sc,cam);
+  }
+  loop();
+
+  window.addEventListener('resize',()=>{
+    const W=cv.clientWidth||300, H=cv.clientHeight||230;
+    ren.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix();
+  });
+}
+
 // ===================== MODAL =====================
 function openM(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden';}
 function closeM(id){document.getElementById(id).classList.remove('open');document.body.style.overflow='';}
