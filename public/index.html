@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lifting & Hoisting Safety Hub — LHSMS</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Bebas+Neue&display=swap');
+:root{
+  --gold:#f0a500;--gold2:#ffc840;
+  --dark:#080b12;--dark2:#0f1520;--dark3:#182030;--dark4:#1e2840;
+  --steel:#253045;--steelL:#344560;
+  --text:#dde2f0;--muted:#6a7a9a;
+  --red:#e63946;--orange:#f4a261;--green:#2a9d8f;--blue:#3d7fda;--purple:#7c5cbf;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Cairo',sans-serif;background:var(--dark);color:var(--text);overflow-x:hidden;}
+
+/* HERO */
+#hero{position:relative;height:100vh;min-height:620px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+#c3d{position:absolute;inset:0;width:100%;height:100%;}
+.hovl{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(8,11,18,.2) 0%,rgba(8,11,18,.88) 65%);}
+.hcnt{position:relative;z-index:2;text-align:center;padding:20px;}
+.hbadge{display:inline-block;background:rgba(240,165,0,.12);border:1px solid rgba(240,165,0,.35);color:var(--gold);padding:5px 18px;border-radius:20px;font-size:.72rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;animation:fd .7s both;}
+.htitle{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,8vw,6.5rem);line-height:1;letter-spacing:4px;color:#fff;text-shadow:0 0 80px rgba(240,165,0,.25);animation:fd .7s .12s both;}
+.htitle span{color:var(--gold);}
+.hsub{font-size:clamp(.9rem,1.8vw,1.2rem);color:var(--muted);margin-top:14px;font-weight:300;animation:fd .7s .25s both;}
+.hstats{display:flex;gap:24px;justify-content:center;margin-top:36px;flex-wrap:wrap;animation:fd .7s .38s both;}
+.spill{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(12px);padding:12px 22px;border-radius:12px;text-align:center;}
+.spill .n{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);}
+.spill .l{font-size:.65rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.scrollhint{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:.65rem;letter-spacing:2px;animation:bounce 2s infinite;}
+.scrollhint::after{content:'';width:1px;height:36px;background:linear-gradient(to bottom,var(--gold),transparent);}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:200;background:rgba(8,11,18,.94);backdrop-filter:blur(20px);border-bottom:1px solid rgba(240,165,0,.12);display:flex;align-items:center;padding:0 20px;gap:2px;overflow-x:auto;flex-wrap:nowrap;}
+.nlogo{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--gold);padding:12px 14px 12px 0;border-left:1px solid rgba(240,165,0,.2);margin-left:6px;white-space:nowrap;flex-shrink:0;}
+.nbtn{background:none;border:none;color:var(--muted);font-family:'Cairo',sans-serif;font-size:.74rem;padding:13px 11px;cursor:pointer;white-space:nowrap;position:relative;transition:color .2s;}
+.nbtn::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:0;height:2px;background:var(--gold);transition:width .3s;}
+.nbtn:hover,.nbtn.act{color:var(--gold);}
+.nbtn:hover::after,.nbtn.act::after{width:55%;}
+
+/* SECTION */
+section{max-width:1180px;margin:0 auto;padding:64px 22px;}
+.stag{font-size:.66rem;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:7px;}
+.stitle{font-family:'Bebas Neue',sans-serif;font-size:clamp(1.7rem,4vw,2.8rem);letter-spacing:2px;color:#fff;}
+.sline{width:52px;height:3px;background:linear-gradient(to right,var(--gold),transparent);margin-top:10px;margin-bottom:36px;}
+
+/* CARDS */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;}
+.card{background:var(--dark2);border:1px solid rgba(255,255,255,.055);border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .3s,border-color .3s,box-shadow .3s;}
+.card:hover{transform:translateY(-5px);border-color:rgba(240,165,0,.28);box-shadow:0 18px 40px rgba(0,0,0,.45);}
+.cbar{height:4px;}
+.cbody{padding:20px;}
+.cicon{font-size:1.9rem;margin-bottom:10px;}
+.ctitle{font-weight:700;font-size:.95rem;color:#fff;margin-bottom:5px;}
+.cdesc{font-size:.77rem;color:var(--muted);line-height:1.75;}
+.cact{display:flex;align-items:center;gap:5px;margin-top:14px;font-size:.73rem;color:var(--gold);font-weight:700;}
+
+/* FLOW */
+.flow{display:flex;overflow-x:auto;padding-bottom:10px;gap:0;margin:28px 0 44px;}
+.fstep{display:flex;flex-direction:column;align-items:center;flex:1;min-width:90px;position:relative;cursor:pointer;}
+.fstep::before{content:'';position:absolute;top:23px;left:50%;width:100%;height:2px;background:rgba(255,255,255,.06);z-index:0;}
+.fstep:last-child::before{display:none;}
+.fdot{width:46px;height:46px;border-radius:50%;background:var(--dark3);border:2px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:1.15rem;position:relative;z-index:1;transition:all .3s;}
+.fstep:hover .fdot{border-color:var(--gold);background:rgba(240,165,0,.13);}
+.flbl{font-size:.63rem;color:var(--muted);text-align:center;margin-top:7px;max-width:78px;line-height:1.3;}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:500;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(7px);}
+.mo.open{display:flex;}
+.mdl{background:var(--dark2);border:1px solid rgba(240,165,0,.18);border-radius:20px;max-width:920px;width:100%;max-height:88vh;overflow-y:auto;animation:min .32s cubic-bezier(.34,1.56,.64,1) both;}
+.mhd{padding:20px 26px 14px;border-bottom:1px solid rgba(255,255,255,.055);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--dark2);z-index:20;}
+.mtitle{font-family:'Bebas Neue',sans-serif;font-size:1.55rem;letter-spacing:2px;color:var(--gold);}
+.mclose{background:rgba(255,255,255,.06);border:none;color:var(--text);width:34px;height:34px;border-radius:50%;font-size:.95rem;cursor:pointer;flex-shrink:0;transition:background .2s;}
+.mclose:hover{background:rgba(230,57,70,.3);}
+.mbody{padding:22px 26px;}
+.mfoot{padding:14px 26px 22px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid rgba(255,255,255,.055);flex-wrap:wrap;}
+
+/* FORM */
+.fsec{margin-bottom:26px;}
+.fsect{font-size:.67rem;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid rgba(240,165,0,.13);}
+.frow{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:10px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:.7rem;color:var(--muted);font-weight:600;}
+.fg input,.fg select,.fg textarea{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:7px;padding:8px 11px;color:var(--text);font-family:'Cairo',sans-serif;font-size:.83rem;transition:border-color .2s;width:100%;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--gold);}
+.fg textarea{resize:vertical;min-height:72px;}
+.fg select option{background:var(--dark3);}
+
+/* TABLE */
+.ct{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:6px;}
+.ct th{background:rgba(240,165,0,.09);color:var(--gold);font-size:.67rem;letter-spacing:1px;text-transform:uppercase;padding:9px 10px;text-align:right;border-bottom:1px solid rgba(240,165,0,.18);}
+.ct td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.035);color:var(--text);vertical-align:middle;}
+.ct tr:hover td{background:rgba(255,255,255,.02);}
+.inum{color:var(--gold);font-weight:700;font-size:.72rem;width:32px;}
+.ct input[type=radio]{accent-color:var(--gold);}
+.tci{background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.1);color:var(--text);font-family:'Cairo',sans-serif;font-size:.78rem;padding:3px 2px;width:110px;}
+.tci:focus{outline:none;border-color:var(--gold);}
+
+/* LOAD TABLE */
+.lt{width:100%;border-collapse:collapse;font-size:.78rem;}
+.lt th{background:rgba(61,127,218,.14);color:var(--blue);padding:9px 7px;text-align:center;font-size:.65rem;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid rgba(61,127,218,.2);}
+.lt td{padding:7px 5px;border-bottom:1px solid rgba(255,255,255,.035);text-align:center;}
+.lt input{background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.1);color:var(--text);font-family:'Cairo',sans-serif;font-size:.78rem;text-align:center;width:100%;padding:3px 2px;}
+.lt input:focus{outline:none;border-color:var(--gold);}
+
+/* BTNS */
+.btn{padding:9px 22px;border-radius:7px;font-family:'Cairo',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;border:none;transition:all .2s;}
+.btng{background:var(--gold);color:var(--dark);}
+.btng:hover{background:var(--gold2);transform:translateY(-2px);}
+.btno{background:transparent;border:1px solid rgba(255,255,255,.14);color:var(--text);}
+.btno:hover{border-color:var(--gold);color:var(--gold);}
+.btnd{background:rgba(230,57,70,.14);border:1px solid rgba(230,57,70,.35);color:var(--red);}
+
+/* TABS */
+.tbar{display:flex;gap:3px;margin-bottom:18px;border-bottom:1px solid rgba(255,255,255,.055);overflow-x:auto;}
+.tbtn{padding:9px 16px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:'Cairo',sans-serif;font-size:.78rem;cursor:pointer;white-space:nowrap;transition:all .2s;margin-bottom:-1px;}
+.tbtn.act{color:var(--gold);border-color:var(--gold);}
+.tpane{display:none;}
+.tpane.act{display:block;}
+
+/* INFO BOX */
+.ib{border-radius:9px;padding:12px 15px;font-size:.8rem;line-height:1.7;margin:10px 0;display:flex;gap:10px;align-items:flex-start;}
+.ib.warn{background:rgba(244,162,97,.09);border-right:3px solid var(--orange);}
+.ib.danger{background:rgba(230,57,70,.09);border-right:3px solid var(--red);}
+.ib.safe{background:rgba(42,157,143,.09);border-right:3px solid var(--green);}
+.ib.info{background:rgba(61,127,218,.09);border-right:3px solid var(--blue);}
+.ii{font-size:1rem;flex-shrink:0;margin-top:2px;}
+
+/* CAT BADGE */
+.cbadge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;font-size:.77rem;font-weight:700;}
+.cr{background:rgba(42,157,143,.18);color:var(--green);border:1px solid rgba(42,157,143,.35);}
+.cs{background:rgba(244,162,97,.18);color:var(--orange);border:1px solid rgba(244,162,97,.35);}
+.cc{background:rgba(230,57,70,.18);color:var(--red);border:1px solid rgba(230,57,70,.35);}
+
+/* CAT RESULT */
+.catres{background:rgba(255,255,255,.03);border-radius:12px;padding:18px;margin-top:14px;border:1px solid rgba(255,255,255,.055);text-align:center;display:none;}
+.catres.show{display:block;}
+
+/* RISK MATRIX */
+.rmat{display:grid;grid-template-columns:auto repeat(5,1fr);gap:3px;margin-top:10px;}
+.rmh{background:rgba(255,255,255,.045);padding:7px 3px;text-align:center;font-size:.63rem;color:var(--muted);border-radius:4px;}
+.rmrl{background:rgba(255,255,255,.045);padding:7px 9px;display:flex;align-items:center;font-size:.62rem;color:var(--muted);border-radius:4px;white-space:nowrap;}
+.rmc{padding:8px;border-radius:4px;text-align:center;font-weight:700;font-size:.74rem;color:#fff;transition:transform .15s;cursor:default;}
+.rmc:hover{transform:scale(1.1);}
+.rl{background:rgba(42,157,143,.65);}
+.rm{background:rgba(244,162,97,.65);}
+.rh{background:rgba(230,57,70,.65);}
+
+/* HAZARD REFERENCE */
+.hcat{margin-bottom:14px;}
+.hcatTitle{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:8px;padding:6px 10px;background:rgba(240,165,0,.07);border-radius:6px;}
+.htags{display:flex;flex-wrap:wrap;gap:6px;}
+.htag{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:3px 10px;font-size:.72rem;color:var(--muted);}
+
+/* HIERARCHY */
+.hier{margin-top:8px;}
+.hstep{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:8px;margin:3px auto;background:rgba(255,255,255,.03);transition:transform .2s;cursor:default;}
+.hstep:hover{transform:scale(1.008);}
+.hnum{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.76rem;color:#fff;flex-shrink:0;}
+.htxt .ht{font-weight:700;font-size:.83rem;color:#fff;}
+.htxt .hd{font-size:.73rem;color:var(--muted);margin-top:2px;}
+.hex{font-size:.68rem;color:var(--muted);margin-top:3px;padding-right:4px;border-right:2px solid rgba(255,255,255,.08);}
+
+/* ACCESSORIES TABLE */
+.at{width:100%;border-collapse:collapse;font-size:.76rem;}
+.at th{background:rgba(124,92,191,.14);color:var(--purple);padding:8px 7px;text-align:center;font-size:.64rem;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid rgba(124,92,191,.2);}
+.at td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.035);text-align:center;}
+.at input,.at select{background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.1);color:var(--text);font-family:'Cairo',sans-serif;font-size:.76rem;text-align:center;width:100%;padding:2px;}
+.at input:focus,.at select:focus{outline:none;border-color:var(--gold);}
+.at select option{background:var(--dark3);}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--dark);}
+::-webkit-scrollbar-thumb{background:var(--steelL);border-radius:3px;}
+
+/* ANIMATIONS */
+@keyframes fd{from{opacity:0;transform:translateY(-18px);}to{opacity:1;transform:translateY(0);}}
+@keyframes min{from{opacity:0;transform:scale(.9);}to{opacity:1;transform:scale(1);}}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(7px);}}
+
+@media(max-width:600px){
+  nav{padding:0 10px;}
+  section{padding:46px 14px;}
+  .mbody,.mhd{padding-left:14px;padding-right:14px;}
+  .frow{grid-template-columns:1fr;}
+}
+
+/* ===== 3D GALLERY ===== */
+.g3wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin-top:10px;}
+.g3card{background:linear-gradient(160deg,rgba(30,40,64,.55),rgba(15,21,32,.85));border:1px solid rgba(240,165,0,.12);border-radius:14px;overflow:hidden;position:relative;transition:transform .25s,border-color .25s,box-shadow .25s;}
+.g3card:hover{transform:translateY(-5px);border-color:rgba(240,165,0,.45);box-shadow:0 18px 40px -20px rgba(240,165,0,.35),0 0 0 1px rgba(240,165,0,.15);}
+.g3card .g3cv{width:100%;height:230px;display:block;background:radial-gradient(ellipse at 50% 30%,#162035 0%,#080b12 75%);cursor:grab;}
+.g3card .g3cv:active{cursor:grabbing;}
+.g3meta{padding:13px 15px 15px;border-top:1px solid rgba(255,255,255,.05);}
+.g3ttl{font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:1.5px;color:#fff;display:flex;align-items:center;gap:8px;}
+.g3ttl .ic{font-size:1.05rem;}
+.g3sub{font-size:.7rem;color:var(--gold);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+.g3desc{font-size:.74rem;color:var(--muted);line-height:1.65;margin-top:8px;}
+.g3spec{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
+.g3sp{background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.18);color:var(--gold);font-size:.62rem;padding:2px 8px;border-radius:10px;letter-spacing:.5px;}
+.g3tag{position:absolute;top:10px;left:10px;background:rgba(8,11,18,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);color:#fff;font-size:.6rem;padding:3px 9px;border-radius:14px;letter-spacing:1.2px;z-index:2;}
+.g3tag.crit{border-color:rgba(230,57,70,.5);color:var(--red);}
+.g3tag.med{border-color:rgba(244,162,97,.5);color:var(--orange);}
+.g3tag.safe{border-color:rgba(42,157,143,.5);color:var(--green);}
+.g3hint{position:absolute;bottom:155px;right:10px;background:rgba(8,11,18,.6);backdrop-filter:blur(6px);font-size:.58rem;color:var(--muted);padding:3px 8px;border-radius:10px;letter-spacing:1px;z-index:2;pointer-events:none;}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div id="hero">
+  <canvas id="c3d"></canvas>
+  <div class="hovl"></div>
+  <div class="hcnt">
+    <div class="hbadge">🏗 ENI · Lifting & Hoisting Safety Management System</div>
+    <h1 class="htitle">LIFTING<br><span>SAFETY HUB</span></h1>
+    <p class="hsub">نظام إدارة سلامة رفع الأحمال الاحترافي · opi-hse-020-ZFOD-en-rev02</p>
+    <div class="hstats">
+      <div class="spill"><div class="n">8</div><div class="l">نماذج رسمية</div></div>
+      <div class="spill"><div class="n">3</div><div class="l">فئات رفع</div></div>
+      <div class="spill"><div class="n">7</div><div class="l">مستويات تحكم</div></div>
+      <div class="spill"><div class="n">P.A.E.R</div><div class="l">معيار المخاطر</div></div>
+    </div>
+  </div>
+  <div class="scrollhint">SCROLL</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nlogo">⚙ LHSMS</div>
+  <button class="nbtn act">لوحة التحكم</button>
+  <button class="nbtn" onclick="openM('mFork')">🚜 رافعة شوكية</button>
+  <button class="nbtn" onclick="openM('mTruck')">🚚 شاحنة نقل</button>
+  <button class="nbtn" onclick="openM('mMan')">🦺 رافعة أفراد</button>
+  <button class="nbtn" onclick="openM('mCat')">🗂 تصنيف الرفع</button>
+  <button class="nbtn" onclick="openM('mRout')">📋 رفع روتيني</button>
+  <button class="nbtn" onclick="openM('mNR')">⚙️ رفع غير روتيني</button>
+  <button class="nbtn" onclick="openM('mLoad')">⚖️ قائمة الأحمال</button>
+  <button class="nbtn" onclick="openM('mRisk')">⚠️ تقييم المخاطر</button>
+  <button class="nbtn" onclick="openM('mMalf')">🔧 تقرير عطل</button>
+  <button class="nbtn" onclick="document.getElementById('gallery3d').scrollIntoView({behavior:'smooth'})">🧊 معرض ثلاثي الأبعاد</button>
+</nav>
+
+<!-- OVERVIEW SECTION -->
+<section>
+  <div class="stag">▸ Dashboard</div>
+  <h2 class="stitle">النماذج والوثائق الرسمية</h2>
+  <div class="sline"></div>
+
+  <!-- WORKFLOW -->
+  <div class="flow">
+    <div class="fstep" onclick="openM('mCat')"><div class="fdot">🗂</div><div class="flbl">تصنيف عملية الرفع</div></div>
+    <div class="fstep" onclick="openM('mRisk')"><div class="fdot">⚠️</div><div class="flbl">تقييم المخاطر</div></div>
+    <div class="fstep" onclick="openM('mRout')"><div class="fdot">📋</div><div class="flbl">خطة الرفع</div></div>
+    <div class="fstep" onclick="openM('mLoad')"><div class="fdot">⚖️</div><div class="flbl">قائمة الأحمال</div></div>
+    <div class="fstep" onclick="openM('mFork')"><div class="fdot">🚜</div><div class="flbl">فحص المعدات</div></div>
+    <div class="fstep"><div class="fdot">✅</div><div class="flbl">تنفيذ العملية</div></div>
+    <div class="fstep" onclick="openM('mMalf')"><div class="fdot">📝</div><div class="flbl">تقارير العطل</div></div>
+  </div>
+
+  <!-- CARDS -->
+  <div class="cgrid">
+    <div class="card" onclick="openM('mFork')">
+      <div class="cbar" style="background:linear-gradient(90deg,#f4a261,#e63946)"></div>
+      <div class="cbody"><div class="cicon">🚜</div>
+        <div class="ctitle">فحص الرافعة الشوكية قبل التشغيل</div>
+        <div class="cdesc">Forklift Pre-Use Inspection — 10 بنود قبل التشغيل + 8 بنود بعده. تغطي السوائل، الإطارات، الفرامل، الأضواء، الشوكات، وأنظمة التحذير.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mTruck')">
+      <div class="cbar" style="background:linear-gradient(90deg,#3d7fda,#2a9d8f)"></div>
+      <div class="cbody"><div class="cicon">🚚</div>
+        <div class="ctitle">فحص الشاحنة ونقل الأحمال</div>
+        <div class="cdesc">Truck Pre-Use (27 بند) + Post Loading Checklist (20 بند) — فحص ما قبل التشغيل وتأمين الحمولة بعد التحميل.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mMan')">
+      <div class="cbar" style="background:linear-gradient(90deg,#2a9d8f,#3d7fda)"></div>
+      <div class="cbody"><div class="cicon">🦺</div>
+        <div class="ctitle">قائمة الفحص اليومي لرافعة الأفراد</div>
+        <div class="cdesc">Manlift Daily Checklist — 15 بند: سرعة الرياح، البطارية، الفرامل، الذراع، الهيدروليك، الإغلاق الطارئ، طفاية الحريق.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mCat')">
+      <div class="cbar" style="background:linear-gradient(90deg,#e63946,#f4a261)"></div>
+      <div class="cbody"><div class="cicon">🗂</div>
+        <div class="ctitle">تصنيف عملية الرفع — Category Assessment</div>
+        <div class="cdesc">10 أسئلة COMPLEX + 12 سؤال SIMPLE + تحديد تلقائي للفئة (روتيني / بسيط / معقد) مع ملاحظة ليلية خاصة.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mRout')">
+      <div class="cbar" style="background:linear-gradient(90deg,#2a9d8f,#45d670)"></div>
+      <div class="cbody"><div class="cicon">📋</div>
+        <div class="ctitle">خطة الرفع الروتيني — Routine Lifting Plan</div>
+        <div class="cdesc">12 سؤال تقييم + تفاصيل الرافعة + الأحمال (UC/DAF/Contingency) + ملحقات الرفع (Pocket Cards) + البيئة والأفراد.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mNR')">
+      <div class="cbar" style="background:linear-gradient(90deg,#e63946,#c1121f)"></div>
+      <div class="cbody"><div class="cicon">⚙️</div>
+        <div class="ctitle">خطة الرفع غير الروتيني (بسيط/معقد)</div>
+        <div class="cdesc">حسابات SHL/DHL/UC مع 14 عمود · تفاصيل الرافعة (Jib/Fly jib) · ملحقات Slings/Shackles · الحالات الحرجة 12 بند · قرار LTA.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mLoad')">
+      <div class="cbar" style="background:linear-gradient(90deg,#3d7fda,#7c5cbf)"></div>
+      <div class="cbody"><div class="cicon">⚖️</div>
+        <div class="ctitle">قائمة أحمال مشرف الرفع</div>
+        <div class="cdesc">Lifting Supervisor Load List — قائمة رافعة 1 + رافعة 2 مع: الوزن، نصف القطر، طول الذراع، قدرة الرافعة، معدات التثبيت.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mRisk')">
+      <div class="cbar" style="background:linear-gradient(90deg,#f0a500,#e63946)"></div>
+      <div class="cbody"><div class="cicon">⚠️</div>
+        <div class="ctitle">نموذج تقييم المخاطر — Risk Assessment</div>
+        <div class="cdesc">مصفوفة P.A.E.R كاملة · المخاطر الأولية والمتبقية · 7 مستويات التحكم مع الأمثلة · فهرس المخاطر والتأثيرات.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+    <div class="card" onclick="openM('mMalf')">
+      <div class="cbar" style="background:linear-gradient(90deg,#c1121f,#7c0a02)"></div>
+      <div class="cbody"><div class="cicon">🔧</div>
+        <div class="ctitle">تقرير عطل الجهاز — Malfunction Report</div>
+        <div class="cdesc">Appliance Malfunction Report — بيانات الجهاز، نوعه، قدرته، رقمه التسلسلي، تاريخ الصنع، وصف العطل، الصور، توقيعات المراجعة.</div>
+        <div class="cact">فتح النموذج ←</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RISK MATRIX -->
+  <div style="margin-top:60px">
+    <div class="stag">▸ Risk Matrix · P.A.E.R</div>
+    <h2 class="stitle">مصفوفة المخاطر</h2>
+    <div class="sline"></div>
+    <div class="rmat" id="rmatrix"></div>
+    <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;font-size:.73rem">
+      <span style="display:flex;align-items:center;gap:6px"><span style="width:13px;height:13px;background:rgba(42,157,143,.65);border-radius:3px;display:inline-block"></span>منخفض (1–4)</span>
+      <span style="display:flex;align-items:center;gap:6px"><span style="width:13px;height:13px;background:rgba(244,162,97,.65);border-radius:3px;display:inline-block"></span>متوسط (5–11)</span>
+      <span style="display:flex;align-items:center;gap:6px"><span style="width:13px;height:13px;background:rgba(230,57,70,.65);border-radius:3px;display:inline-block"></span>عالي (12–25)</span>
+    </div>
+  </div>
+
+  <!-- HAZARD REFERENCE -->
+  <div style="margin-top:60px">
+    <div class="stag">▸ Hazard Reference · Sheet: Hazards</div>
+    <h2 class="stitle">فهرس المخاطر</h2>
+    <div class="sline"></div>
+    <div id="hazardRef"></div>
+  </div>
+
+  <!-- HIERARCHY -->
+  <div style="margin-top:60px">
+    <div class="stag">▸ Control Guidelines · Sheet: Control Guidelines</div>
+    <h2 class="stitle">هرم التحكم في المخاطر</h2>
+    <div class="sline"></div>
+    <div class="hier" id="hierDiv"></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 3D EQUIPMENT GALLERY — SOLIDWORKS / ROCK STYLE INDUSTRIAL CAD -->
+<!-- ============================================================ -->
+<section id="gallery3d">
+  <div class="stag">▸ 3D CAD Gallery · SolidWorks / Rock-Style Models</div>
+  <h2 class="stitle">المعرض ثلاثي الأبعاد للمعدات</h2>
+  <div class="sline"></div>
+  <p style="color:var(--muted);font-size:.84rem;line-height:1.8;max-width:780px;margin-bottom:24px;">
+    نماذج هندسية ثلاثية الأبعاد تفاعلية لكل حالة في النظام — اسحب بالماوس لتدوير النموذج، استخدم العجلة للتقريب. كل نموذج مبني بأسلوب الـ CAD الصناعي (SolidWorks / Rock) مع إضاءة احترافية ومواد معدنية واقعية.
+  </p>
+  <div class="g3wrap" id="g3wrap"></div>
+</section>
+
+<!-- ============================================================ -->
+<!-- MODAL 1: FORKLIFT -->
+<!-- ============================================================ -->
+<div class="mo" id="mFork">
+<div class="mdl">
+<div class="mhd"><div class="mtitle">🚜 فحص الرافعة الشوكية — FORKLIFT PRE-USE INSPECTIONS</div><button class="mclose" onclick="closeM('mFork')">✕</button></div>
+<div class="mbody">
+  <div class="frow">
+    <div class="fg"><label>Location of Unit / موقع الوحدة</label><input type="text" placeholder="الموقع"></div>
+    <div class="fg"><label>Forklift Unit No. / رقم الوحدة</label><input type="text"></div>
+    <div class="fg"><label>Date / التاريخ</label><input type="date"></div>
+    <div class="fg"><label>Checked by / فحص بواسطة</label><input type="text"></div>
+  </div>
+  <div class="tbar">
+    <button class="tbtn act" onclick="stab(event,'fk','bef')">قبل التشغيل — Before Starting</button>
+    <button class="tbtn" onclick="stab(event,'fk','aft')">بعد التشغيل — After Starting</button>
+  </div>
+  <!-- BEFORE -->
+  <div class="tpane act" id="fk-bef">
+    <table class="ct">
+      <tr><th width="32">#</th><th>البند / Item</th><th width="50">YES نعم</th><th width="45">NO لا</th><th width="55">N/A لا ينطبق</th><th>ملاحظات</th></tr>
+      <tr><td class="inum">١</td><td>هل مستويات السوائل صحيحة؟ Are fluid levels correct?<br><small style="color:var(--muted)">زيت المحرك · زيت الهيدروليك · سائل البطارية · سائل تبريد الراديتير · الوقود</small></td><td><input type="radio" name="fk1" value="y"></td><td><input type="radio" name="fk1" value="n"></td><td><input type="radio" name="fk1" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٢</td><td>هل الإطارات بحالة جيدة وضغطها صحيح؟ Are tires in good condition and pressure correct?</td><td><input type="radio" name="fk2" value="y"></td><td><input type="radio" name="fk2" value="n"></td><td><input type="radio" name="fk2" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٣</td><td>هل أحزمة المحرك (V-belts) بحالة جيدة وتم ضبطها بشكل صحيح؟ Are engine V-belts in good condition and adjustments OK?</td><td><input type="radio" name="fk3" value="y"></td><td><input type="radio" name="fk3" value="n"></td><td><input type="radio" name="fk3" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٤</td><td>هل أحزمة الأمان مثبتة وفي حالة جيدة؟ Are seat belts installed and in good condition?</td><td><input type="radio" name="fk4" value="y"></td><td><input type="radio" name="fk4" value="n"></td><td><input type="radio" name="fk4" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٥</td><td>هل نظام الهيدروليك خالٍ من التسربات؟ Is the hydraulic system free of leaks?</td><td><input type="radio" name="fk5" value="y"></td><td><input type="radio" name="fk5" value="n"></td><td><input type="radio" name="fk5" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٦</td><td>هل المحرك خالٍ من تسربات الزيت؟ Is the engine free of oil leaks?</td><td><input type="radio" name="fk6" value="y"></td><td><input type="radio" name="fk6" value="n"></td><td><input type="radio" name="fk6" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٧</td><td>هل مخطط الحمولة واضح مع وحدات القياس المحددة؟ Is the load chart legible with unit measure indicated?</td><td><input type="radio" name="fk7" value="y"></td><td><input type="radio" name="fk7" value="n"></td><td><input type="radio" name="fk7" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٨</td><td>هل أذرع التحكم محددة بوضوح؟ Are control levers clearly marked?</td><td><input type="radio" name="fk8" value="y"></td><td><input type="radio" name="fk8" value="n"></td><td><input type="radio" name="fk8" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٩</td><td>هل الشوكات خالية من التلف الظاهر أو التشققات؟ Are forks free of visible damage/cracks?</td><td><input type="radio" name="fk9" value="y"></td><td><input type="radio" name="fk9" value="n"></td><td><input type="radio" name="fk9" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">١٠</td><td>هل تحتوي الشوكات على أقفال ضبط جانبي؟ Do forks have lateral adjustment locks?</td><td><input type="radio" name="fk10" value="y"></td><td><input type="radio" name="fk10" value="n"></td><td><input type="radio" name="fk10" value="na"></td><td><input class="tci" type="text"></td></tr>
+    </table>
+  </div>
+  <!-- AFTER -->
+  <div class="tpane" id="fk-aft">
+    <table class="ct">
+      <tr><th width="32">#</th><th>البند / Item</th><th width="50">YES نعم</th><th width="45">NO لا</th><th width="55">N/A لا ينطبق</th><th>ملاحظات</th></tr>
+      <tr><td class="inum">١</td><td>هل تعمل مقاييس الضغط بشكل صحيح؟ Are pressure gauges working?</td><td><input type="radio" name="fka1" value="y"></td><td><input type="radio" name="fka1" value="n"></td><td><input type="radio" name="fka1" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٢</td><td>هل يعمل فرامل التوقف بشكل صحيح ويثبت المركبة؟ Is the parking brake working and holding?</td><td><input type="radio" name="fka2" value="y"></td><td><input type="radio" name="fka2" value="n"></td><td><input type="radio" name="fka2" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٣</td><td>هل تعمل أبواق التحذير؟ Are warning horns working?</td><td><input type="radio" name="fka3" value="y"></td><td><input type="radio" name="fka3" value="n"></td><td><input type="radio" name="fka3" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٤</td><td>هل تم فحص فرامل القيادة وتعمل بشكل صحيح؟ Driving brakes checked and holding?</td><td><input type="radio" name="fka4" value="y"></td><td><input type="radio" name="fka4" value="n"></td><td><input type="radio" name="fka4" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٥</td><td>هل الأضواء تعمل بشكل صحيح؟ Are lights operational?</td><td><input type="radio" name="fka5" value="y"></td><td><input type="radio" name="fka5" value="n"></td><td><input type="radio" name="fka5" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٦</td><td>هل تم فحص نظام التوجيه وهو يعمل بشكل صحيح؟ Is the steering checked and working correctly?</td><td><input type="radio" name="fka6" value="y"></td><td><input type="radio" name="fka6" value="n"></td><td><input type="radio" name="fka6" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٧</td><td>هل يعمل إنذار الرجوع للخلف؟ Is the reversing alarm functioning?</td><td><input type="radio" name="fka7" value="y"></td><td><input type="radio" name="fka7" value="n"></td><td><input type="radio" name="fka7" value="na"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">٨</td><td>هل تم فحص جميع أدوات التحكم وتعمل بشكل صحيح (للأعلى، للأسفل، الميلان، الذراع الجانبي، إلخ)؟<br>Are all controls checked and functioning properly (up, down, tilt, side boom, etc.)?</td><td><input type="radio" name="fka8" value="y"></td><td><input type="radio" name="fka8" value="n"></td><td><input type="radio" name="fka8" value="na"></td><td><input class="tci" type="text"></td></tr>
+    </table>
+  </div>
+  <div class="frow" style="margin-top:18px">
+    <div class="fg"><label>Inspected By</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+    <div class="fg"><label>Signature</label><input type="text"></div>
+  </div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mFork')">إغلاق</button><button class="btng" onclick="prt('mFork')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 2: TRUCK -->
+<!-- ============================================================ -->
+<div class="mo" id="mTruck">
+<div class="mdl">
+<div class="mhd"><div class="mtitle">🚚 فحص الشاحنة — TRUCK INSPECTIONS</div><button class="mclose" onclick="closeM('mTruck')">✕</button></div>
+<div class="mbody">
+  <div class="frow">
+    <div class="fg"><label>Location of Unit / الموقع</label><input type="text"></div>
+    <div class="fg"><label>Truck Unit No.</label><input type="text"></div>
+    <div class="fg"><label>Date / التاريخ</label><input type="date"></div>
+    <div class="fg"><label>Checked by</label><input type="text"></div>
+  </div>
+  <div class="tbar">
+    <button class="tbtn act" onclick="stab(event,'tr','pre')">Pre-Use Inspection (27 بند)</button>
+    <button class="tbtn" onclick="stab(event,'tr','post')">Post Loading Checklist (20 بند)</button>
+  </div>
+  <!-- PRE-USE -->
+  <div class="tpane act" id="tr-pre">
+    <table class="ct">
+      <tr><th>#</th><th>Truck Inspection Items</th><th>YES</th><th>NO</th><th>N/A</th><th>Comments</th></tr>
+      <tr><td class="inum">1</td><td>Are fluid levels correct? — Engine oil / زيت المحرك</td><td><input type="radio" name="tr1"></td><td><input type="radio" name="tr1"></td><td><input type="radio" name="tr1"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">2</td><td>Check Engine Coolant / سائل تبريد المحرك</td><td><input type="radio" name="tr2"></td><td><input type="radio" name="tr2"></td><td><input type="radio" name="tr2"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">3</td><td>Check the Battery box cover / غطاء علبة البطارية</td><td><input type="radio" name="tr3"></td><td><input type="radio" name="tr3"></td><td><input type="radio" name="tr3"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">4</td><td>Safety cones and signs are available / مخاريط السلامة واللافتات</td><td><input type="radio" name="tr4"></td><td><input type="radio" name="tr4"></td><td><input type="radio" name="tr4"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">5</td><td>Reverse Alarm / منبه الرجوع للخلف</td><td><input type="radio" name="tr5"></td><td><input type="radio" name="tr5"></td><td><input type="radio" name="tr5"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">6</td><td>First aid box / صندوق الإسعافات الأولية</td><td><input type="radio" name="tr6"></td><td><input type="radio" name="tr6"></td><td><input type="radio" name="tr6"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">7</td><td>Wiring conditions / حالة الأسلاك الكهربائية</td><td><input type="radio" name="tr7"></td><td><input type="radio" name="tr7"></td><td><input type="radio" name="tr7"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">8</td><td>Shovel / المجرفة</td><td><input type="radio" name="tr8"></td><td><input type="radio" name="tr8"></td><td><input type="radio" name="tr8"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">9</td><td>Fire extinguisher / طفاية الحريق</td><td><input type="radio" name="tr9"></td><td><input type="radio" name="tr9"></td><td><input type="radio" name="tr9"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">10</td><td>Is the engine free of oil leaks? / المحرك خالٍ من التسرب</td><td><input type="radio" name="tr10"></td><td><input type="radio" name="tr10"></td><td><input type="radio" name="tr10"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">11</td><td>Moving parts covered with fixed guarding / أغطية الأجزاء المتحركة</td><td><input type="radio" name="tr11"></td><td><input type="radio" name="tr11"></td><td><input type="radio" name="tr11"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">12</td><td>Operator cabin is in good condition / كابينة المشغل بحالة جيدة</td><td><input type="radio" name="tr12"></td><td><input type="radio" name="tr12"></td><td><input type="radio" name="tr12"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">13</td><td>Wiper in working condition / المسّاحة تعمل</td><td><input type="radio" name="tr13"></td><td><input type="radio" name="tr13"></td><td><input type="radio" name="tr13"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">14</td><td>Seat belts / أحزمة الأمان</td><td><input type="radio" name="tr14"></td><td><input type="radio" name="tr14"></td><td><input type="radio" name="tr14"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">15</td><td>Side mirrors / المرايا الجانبية</td><td><input type="radio" name="tr15"></td><td><input type="radio" name="tr15"></td><td><input type="radio" name="tr15"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">16</td><td>Indicators in working conditions / الإشارات الضوئية</td><td><input type="radio" name="tr16"></td><td><input type="radio" name="tr16"></td><td><input type="radio" name="tr16"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">17</td><td>Horn / البوق</td><td><input type="radio" name="tr17"></td><td><input type="radio" name="tr17"></td><td><input type="radio" name="tr17"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">18</td><td>Flashing lights / الأضواء الوميضية</td><td><input type="radio" name="tr18"></td><td><input type="radio" name="tr18"></td><td><input type="radio" name="tr18"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">19</td><td>Headlights / المصابيح الأمامية</td><td><input type="radio" name="tr19"></td><td><input type="radio" name="tr19"></td><td><input type="radio" name="tr19"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">20</td><td>Brakes and hand brake / الفرامل وفرامل اليد</td><td><input type="radio" name="tr20"></td><td><input type="radio" name="tr20"></td><td><input type="radio" name="tr20"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">21</td><td>Tire conditions (No Bolts, cracks, damage) / حالة الإطارات</td><td><input type="radio" name="tr21"></td><td><input type="radio" name="tr21"></td><td><input type="radio" name="tr21"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">22</td><td>Physically Conditions / الحالة الجسدية للمركبة</td><td><input type="radio" name="tr22"></td><td><input type="radio" name="tr22"></td><td><input type="radio" name="tr22"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">23</td><td>Valid Operator license / رخصة المشغل سارية المفعول</td><td><input type="radio" name="tr23"></td><td><input type="radio" name="tr23"></td><td><input type="radio" name="tr23"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">24</td><td>Driver/Passenger on required PPE / معدات الحماية الشخصية</td><td><input type="radio" name="tr24"></td><td><input type="radio" name="tr24"></td><td><input type="radio" name="tr24"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">25</td><td>U-Shape Post in good condition and of adequate quantity / دعامات U بحالة جيدة وكمية كافية</td><td><input type="radio" name="tr25"></td><td><input type="radio" name="tr25"></td><td><input type="radio" name="tr25"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">26</td><td>Chains/Straps in good condition and adequate quantity / السلاسل والأربطة بحالة جيدة</td><td><input type="radio" name="tr26"></td><td><input type="radio" name="tr26"></td><td><input type="radio" name="tr26"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">27</td><td>Dunnage in good condition and of adequate quantity / الدعامات الخشبية بحالة جيدة</td><td><input type="radio" name="tr27"></td><td><input type="radio" name="tr27"></td><td><input type="radio" name="tr27"></td><td><input class="tci" type="text"></td></tr>
+    </table>
+    <div class="frow" style="margin-top:14px">
+      <div class="fg"><label>Inspected By</label><input type="text"></div>
+      <div class="fg"><label>Date</label><input type="date"></div>
+      <div class="fg"><label>Signature</label><input type="text"></div>
+    </div>
+  </div>
+  <!-- POST LOADING -->
+  <div class="tpane" id="tr-post">
+    <div class="ib info"><div class="ii">ℹ</div><div>يجب إكمال هذه القائمة بعد تحميل الشاحنة وقبل بدء الرحلة — Complete after loading and before departure.</div></div>
+    <table class="ct">
+      <tr><th>#</th><th>Truck Inspection Items</th><th>YES</th><th>NO</th><th>N/A</th><th>Comments</th></tr>
+      <tr><td class="inum">1</td><td>Dunnage use in adequate quantity / الدعامات الخشبية بكمية كافية</td><td><input type="radio" name="tp1"></td><td><input type="radio" name="tp1"></td><td><input type="radio" name="tp1"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">2</td><td>Chains/Straps properly lashed, secured and in adequate quantity / السلاسل والأربطة محكمة وبعدد كافٍ</td><td><input type="radio" name="tp2"></td><td><input type="radio" name="tp2"></td><td><input type="radio" name="tp2"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">3</td><td>U-Support Post in adequate quantity / دعامات U بعدد كافٍ</td><td><input type="radio" name="tp3"></td><td><input type="radio" name="tp3"></td><td><input type="radio" name="tp3"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">4</td><td>Determine the right vehicle for the transport / تحديد المركبة المناسبة للنقل</td><td><input type="radio" name="tp4"></td><td><input type="radio" name="tp4"></td><td><input type="radio" name="tp4"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">5</td><td>Make sure the load platform and vehicle body area are clean / نظافة منصة التحميل</td><td><input type="radio" name="tp5"></td><td><input type="radio" name="tp5"></td><td><input type="radio" name="tp5"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">6</td><td>Determine the optimal loading equipment and methods / تحديد معدات وطرق التحميل المثلى</td><td><input type="radio" name="tp6"></td><td><input type="radio" name="tp6"></td><td><input type="radio" name="tp6"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">7</td><td>Determine the best methods to secure cargo (blocking, direct lashing, top-over lashing) / أفضل طرق تأمين الحمولة</td><td><input type="radio" name="tp7"></td><td><input type="radio" name="tp7"></td><td><input type="radio" name="tp7"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">8</td><td>Determine number and type of lashings/chains / عدد ونوع الأربطة والسلاسل</td><td><input type="radio" name="tp8"></td><td><input type="radio" name="tp8"></td><td><input type="radio" name="tp8"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">9</td><td>Determine anti-slip mats and securing materials (pallets, edge protectors) / حصائر مانعة للانزلاق</td><td><input type="radio" name="tp9"></td><td><input type="radio" name="tp9"></td><td><input type="radio" name="tp9"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">10</td><td>Load cargo with respect to the allowed vehicle weight / الوزن المسموح به للمركبة</td><td><input type="radio" name="tp10"></td><td><input type="radio" name="tp10"></td><td><input type="radio" name="tp10"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">11</td><td>Load cargo with respect to allowed vehicle axle-load distribution / توزيع الحمل على المحاور</td><td><input type="radio" name="tp11"></td><td><input type="radio" name="tp11"></td><td><input type="radio" name="tp11"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">12</td><td>Combine and order cargo optimally (lighter goods at the top, heavier on the bottom) / الأثقل في الأسفل</td><td><input type="radio" name="tp12"></td><td><input type="radio" name="tp12"></td><td><input type="radio" name="tp12"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">13</td><td>Load cargo in accordance with the planned unloading sequence / تسلسل التفريغ المخطط</td><td><input type="radio" name="tp13"></td><td><input type="radio" name="tp13"></td><td><input type="radio" name="tp13"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">14</td><td>No unnecessary space between cargoes / لا فراغات غير ضرورية بين الأحمال</td><td><input type="radio" name="tp14"></td><td><input type="radio" name="tp14"></td><td><input type="radio" name="tp14"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">15</td><td>Check securing arrangements do not damage the cargo / ترتيبات التثبيت لا تتلف الحمولة</td><td><input type="radio" name="tp15"></td><td><input type="radio" name="tp15"></td><td><input type="radio" name="tp15"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">16</td><td>Check cargo securing at periodic intervals during the journey / فحص دوري أثناء الرحلة</td><td><input type="radio" name="tp16"></td><td><input type="radio" name="tp16"></td><td><input type="radio" name="tp16"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">17</td><td>If emergency braking occurs, check cargo at nearest safe place / فحص الحمولة بعد الكبح الطارئ</td><td><input type="radio" name="tp17"></td><td><input type="radio" name="tp17"></td><td><input type="radio" name="tp17"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">18</td><td>Each time cargo is unloaded/redistributed/loaded, recheck securing / إعادة الفحص عند تغيير الحمولة</td><td><input type="radio" name="tp18"></td><td><input type="radio" name="tp18"></td><td><input type="radio" name="tp18"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">19</td><td>Drive smoothly and anticipate traffic situations to avoid brisk direction change or heavy braking / قيادة سلسة</td><td><input type="radio" name="tp19"></td><td><input type="radio" name="tp19"></td><td><input type="radio" name="tp19"></td><td><input class="tci" type="text"></td></tr>
+      <tr><td class="inum">20</td><td>All securing arrangements checked and confirmed before departure / التحقق النهائي قبل المغادرة</td><td><input type="radio" name="tp20"></td><td><input type="radio" name="tp20"></td><td><input type="radio" name="tp20"></td><td><input class="tci" type="text"></td></tr>
+    </table>
+    <div class="frow" style="margin-top:14px">
+      <div class="fg"><label>Inspected By</label><input type="text"></div>
+      <div class="fg"><label>Date</label><input type="date"></div>
+      <div class="fg"><label>Signature</label><input type="text"></div>
+    </div>
+  </div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mTruck')">إغلاق</button><button class="btng" onclick="prt('mTruck')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 3: MANLIFT -->
+<!-- ============================================================ -->
+<div class="mo" id="mMan">
+<div class="mdl" style="max-width:800px">
+<div class="mhd"><div class="mtitle">🦺 DAILY CHECK LIST MANLIFT OPERATORS</div><button class="mclose" onclick="closeM('mMan')">✕</button></div>
+<div class="mbody">
+  <div class="frow">
+    <div class="fg"><label>PLANT TYPE</label><input type="text" value="MOBILE PLATFORM"></div>
+    <div class="fg"><label>MANUFACTURER</label><input type="text"></div>
+    <div class="fg"><label>MODEL</label><input type="text"></div>
+    <div class="fg"><label>WORK LOCATION</label><input type="text"></div>
+    <div class="fg"><label>DATE</label><input type="date"></div>
+  </div>
+  <table class="ct">
+    <tr><th width="36">ITEM No.</th><th>ITEM</th><th width="55">ACCEPTABLE</th><th width="50">YES</th><th width="50">NO</th><th>Comments</th></tr>
+    <tr><td class="inum">1</td><td>Operating Wind Speed Limit / حد سرعة الرياح التشغيلية</td><td></td><td><input type="radio" name="ml1"></td><td><input type="radio" name="ml1"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">2</td><td>Battery / البطارية</td><td></td><td><input type="radio" name="ml2"></td><td><input type="radio" name="ml2"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">3</td><td>Brake fluid level / مستوى سائل الفرامل</td><td></td><td><input type="radio" name="ml3"></td><td><input type="radio" name="ml3"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">4</td><td>Condition of the engine / حالة المحرك</td><td></td><td><input type="radio" name="ml4"></td><td><input type="radio" name="ml4"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">5</td><td>External condition / oil leaks / الحالة الخارجية وتسربات الزيت</td><td></td><td><input type="radio" name="ml5"></td><td><input type="radio" name="ml5"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">6</td><td>Hand brake / فرامل اليد</td><td></td><td><input type="radio" name="ml6"></td><td><input type="radio" name="ml6"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">7</td><td>Boom visual condition / الحالة البصرية للذراع</td><td></td><td><input type="radio" name="ml7"></td><td><input type="radio" name="ml7"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">8</td><td>Horn / البوق</td><td></td><td><input type="radio" name="ml8"></td><td><input type="radio" name="ml8"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">9</td><td>Back up alarm / إنذار الرجوع للخلف</td><td></td><td><input type="radio" name="ml9"></td><td><input type="radio" name="ml9"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">10</td><td>Hydraulic oil level / مستوى زيت الهيدروليك</td><td></td><td><input type="radio" name="ml10"></td><td><input type="radio" name="ml10"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">11</td><td>Oil level / مستوى الزيت</td><td></td><td><input type="radio" name="ml11"></td><td><input type="radio" name="ml11"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">12</td><td>Wheels / Tires / العجلات والإطارات</td><td></td><td><input type="radio" name="ml12"></td><td><input type="radio" name="ml12"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">13</td><td>Emergency Lowering / الخفض الطارئ</td><td></td><td><input type="radio" name="ml13"></td><td><input type="radio" name="ml13"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">14</td><td>Emergency shut down / الإغلاق الطارئ</td><td></td><td><input type="radio" name="ml14"></td><td><input type="radio" name="ml14"></td><td><input class="tci" type="text"></td></tr>
+    <tr><td class="inum">15</td><td>Fire extinguisher / طفاية الحريق</td><td></td><td><input type="radio" name="ml15"></td><td><input type="radio" name="ml15"></td><td><input class="tci" type="text"></td></tr>
+  </table>
+  <div class="frow" style="margin-top:16px">
+    <div class="fg"><label>Checked By</label><input type="text"></div>
+    <div class="fg"><label>Signature</label><input type="text"></div>
+  </div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mMan')">إغلاق</button><button class="btng" onclick="prt('mMan')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 4: CATEGORY ASSESSMENT -->
+<!-- ============================================================ -->
+<div class="mo" id="mCat">
+<div class="mdl">
+<div class="mhd"><div class="mtitle">🗂 LIFTING CATEGORY ASSESSMENT — APPENDIX 1</div><button class="mclose" onclick="closeM('mCat')">✕</button></div>
+<div class="mbody">
+  <div class="ib info"><div class="ii">ℹ</div><div>أجب على جميع الأسئلة لتحديد فئة الرفع. أول إجابة "YES" تحدد الفئة.<br>Answer all questions. The <strong>first "YES"</strong> answer shall define the lifting category.</div></div>
+  <div class="frow">
+    <div class="fg"><label>Lifting Plan No.</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+    <div class="fg"><label>Permit No.</label><input type="text"></div>
+    <div class="fg"><label>Location</label><input type="text"></div>
+    <div class="fg"><label>Contractor</label><input type="text"></div>
+    <div class="fg"><label>Risk Assessment No.</label><input type="text"></div>
+  </div>
+  <div class="fg" style="margin-bottom:16px"><label>Description of the lifting operation</label><textarea rows="2"></textarea></div>
+
+  <div class="fsec">
+    <div class="fsect" style="color:var(--red)">⚠ Non-Routine COMPLEX — Section A (10 أسئلة)</div>
+    <table class="ct">
+      <tr><th width="36">ID</th><th>Question / السؤال</th><th width="55">YES</th><th width="55">NO</th></tr>
+      <tr><td class="inum">1</td><td>Is the lifting operation involving the use of a crane above <strong>90%</strong> of its certified load-radius curve?<br>هل تتجاوز 90% من منحنى الحمل-الشعاع المعتمد؟</td><td><input type="radio" name="ca1" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca1" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">2</td><td>Is the lifting operation involving multiple crane lifts? هل تتضمن عدة رافعات؟</td><td><input type="radio" name="ca2" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca2" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">3</td><td>Is the lifting operation involving lifting of personnel? هل تتضمن رفع أفراد؟</td><td><input type="radio" name="ca3" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca3" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">4</td><td>Is the load to be rotated, upended? (roll-up, tailing or special lifting operation) هل يُدار الحمل أو يُقلب؟</td><td><input type="radio" name="ca4" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca4" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">5</td><td>Is the load transferred between different vessels? هل ينتقل الحمل بين سفن مختلفة؟</td><td><input type="radio" name="ca5" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca5" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">6</td><td>Is the lifting operation performed over live facilities / active hydrocarbon-containing equipment / near overhead electrical power lines?<br>هل تُنفذ فوق منشآت حية أو خطوط كهرباء؟</td><td><input type="radio" name="ca6" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca6" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">7</td><td>Does the lift involve the continuation of the lifting operation using different equipment? هل تستمر بمعدات مختلفة؟</td><td><input type="radio" name="ca7" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca7" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">8</td><td>Does the crane (mobile or crawler) have to travel with suspended load? هل تتنقل الرافعة مع الحمل معلقاً؟</td><td><input type="radio" name="ca8" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca8" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">9</td><td>Is the load extremely valuable/expensive, so that its loss would have serious impact on production operations? هل الحمل ذو قيمة عالية جداً؟</td><td><input type="radio" name="ca9" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca9" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">10</td><td>Does the operation require special engineering input? (lifting points or tools design / proof load test) هل تتطلب إدخالاً هندسياً خاصاً؟</td><td><input type="radio" name="ca10" value="y" onchange="calcCat()"></td><td><input type="radio" name="ca10" value="n" onchange="calcCat()" checked></td></tr>
+    </table>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect" style="color:var(--orange)">⚡ Non-Routine SIMPLE — Section B (12 سؤالاً)</div>
+    <table class="ct">
+      <tr><th width="36">ID</th><th>Question / السؤال</th><th width="55">YES</th><th width="55">NO</th></tr>
+      <tr><td class="inum">1</td><td>Is there limited clearance for lifting/maneuvering? (indoor area / restricted with limited height of lift) هل يوجد مساحة محدودة؟</td><td><input type="radio" name="cb1" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb1" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">2</td><td>Does the load have an unknown weight or a position of CoG unknown or located above lifting points? هل وزن الحمل أو مركز ثقله غير معروف؟</td><td><input type="radio" name="cb2" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb2" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">3</td><td>Does the load have an awkward shape, difficult to rig or sharp edges? هل الحمل غير منتظم أو ذو حواف حادة؟</td><td><input type="radio" name="cb3" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb3" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">4</td><td>Does the load have a large, exposed wind surface or is it likely subject to external environmental forces? سطح كبير أمام الرياح؟</td><td><input type="radio" name="cb4" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb4" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">5</td><td>Is the lifting operation involving the use of a crane above <strong>80%</strong> of its certified load-radius curve? فوق 80%؟</td><td><input type="radio" name="cb5" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb5" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">6</td><td>Is the load fragile or may its integrity be damaged? هل الحمل هش؟</td><td><input type="radio" name="cb6" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb6" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">7</td><td>Is the lifting operation to be performed in the likely event of SIMOPS? هل هناك SIMOPS؟</td><td><input type="radio" name="cb7" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb7" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">8</td><td>Is the lifting operation to be performed at night? هل تُنفذ في الليل؟</td><td><input type="radio" name="cb8" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb8" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">9</td><td>Is the lifting taking place over sensitive, difficult to reach or restricted areas? فوق مناطق حساسة أو يصعب الوصول إليها؟</td><td><input type="radio" name="cb9" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb9" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">10</td><td>Is the visibility of the crane driver limited or impeded? (blind or partially blind lifts) رؤية مشغل الرافعة محدودة؟</td><td><input type="radio" name="cb10" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb10" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">11</td><td>Has a Preliminary Site Assessment been implemented to confirm suitability for Night Operations? هل تم تقييم أولي للموقع لعمليات الليل؟</td><td><input type="radio" name="cb11" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb11" value="n" onchange="calcCat()" checked></td></tr>
+      <tr><td class="inum">12</td><td>Are there any technical specificities during night lifts requiring additional control measures? هل توجد متطلبات فنية إضافية لرفع الليل؟</td><td><input type="radio" name="cb12" value="y" onchange="calcCat()"></td><td><input type="radio" name="cb12" value="n" onchange="calcCat()" checked></td></tr>
+    </table>
+    <div class="ib warn" style="margin-top:10px"><div class="ii">⚠️</div><div><strong>ملاحظة:</strong> رفع الأفراد غير مسموح به أثناء العمليات الليلية — Note: personnel lifting is not permitted during night operations.<br>أمثلة على إجراءات تحكم إضافية: مساعد إشارات إضافي، إضاءة محسّنة، بروتوكولات تواصل خاصة، أجهزة استشعار القرب، أنظمة تحذير سمعية/بصرية.</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect" style="color:var(--green)">✅ Routine — Section C</div>
+    <table class="ct">
+      <tr><th width="36">ID</th><th>Question</th><th width="55">YES</th><th width="55">NO</th></tr>
+      <tr><td class="inum">1</td><td>None of the above points apply. Lifting operations are performed on a regular basis and involve basic slinging practices.<br>لا تنطبق أي من النقاط السابقة. تُنفذ العمليات بصورة منتظمة وتتضمن ممارسات تعليق أساسية.</td><td><input type="radio" name="cc1" value="y" onchange="calcCat()"></td><td><input type="radio" name="cc1" value="n" onchange="calcCat()" checked></td></tr>
+    </table>
+  </div>
+
+  <div class="catres" id="catRes"><div id="catResContent"></div></div>
+
+  <div class="frow" style="margin-top:18px">
+    <div class="fg"><label>Prepared by / أعده</label><input type="text"></div>
+    <div class="fg"><label>Signature</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+  </div>
+  <div class="frow">
+    <div class="fg"><label>Reviewed by / راجعه</label><input type="text"></div>
+    <div class="fg"><label>Signature</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+  </div>
+  <div class="frow">
+    <div class="fg"><label>Approved by / اعتمده</label><input type="text"></div>
+    <div class="fg"><label>Signature</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+  </div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mCat')">إغلاق</button><button class="btng" onclick="calcCat();document.getElementById('catRes').classList.add('show')">🔍 تحديد الفئة</button><button class="btng" onclick="prt('mCat')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 5: ROUTINE LIFTING PLAN -->
+<!-- ============================================================ -->
+<div class="mo" id="mRout">
+<div class="mdl">
+<div class="mhd"><div class="mtitle">📋 ROUTINE LIFTING PLAN — APPENDIX 2</div><button class="mclose" onclick="closeM('mRout')">✕</button></div>
+<div class="mbody">
+  <div class="frow">
+    <div class="fg"><label>Lift Plan No.</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+    <div class="fg"><label>Location</label><input type="text"></div>
+    <div class="fg"><label>Contractor</label><input type="text"></div>
+    <div class="fg"><label>Permit-To-Work No.</label><input type="text"></div>
+    <div class="fg"><label>Risk Assessment No.</label><input type="text"></div>
+  </div>
+  <div class="fg" style="margin-bottom:16px"><label>Description of lifting operation</label><textarea rows="2"></textarea></div>
+
+  <div class="fsec">
+    <div class="fsect">تقييم عملية الرفع — ASSESSMENT (يجب أن تكون جميع الإجابات YES)</div>
+    <table class="ct">
+      <tr><th width="36">N.</th><th>ASSESSMENT OF THE LIFTING OPERATION</th><th width="55">YES</th><th width="55">NO</th></tr>
+      <tr><td class="inum">1</td><td>Has the lifting operation been performed before? هل سبق تنفيذ هذه العملية؟</td><td><input type="radio" name="ro1"></td><td><input type="radio" name="ro1"></td></tr>
+      <tr><td class="inum">2</td><td>Are you experienced with this type of load and lifting equipment to be used? هل لديك خبرة بهذا النوع من الأحمال والمعدات؟</td><td><input type="radio" name="ro2"></td><td><input type="radio" name="ro2"></td></tr>
+      <tr><td class="inum">3</td><td>Has the load been checked and readied for lifting (e.g., sea-fastening or lashing removed)? هل تم التحقق من الحمل وإعداده؟</td><td><input type="radio" name="ro3"></td><td><input type="radio" name="ro3"></td></tr>
+      <tr><td class="inum">4</td><td>Are the weight and the CoG clearly known/identified and taken from a reliable source? هل الوزن ومركز الثقل معروفان من مصدر موثوق؟</td><td><input type="radio" name="ro4"></td><td><input type="radio" name="ro4"></td></tr>
+      <tr><td class="inum">5</td><td>Is the operation clear from risk of SIMOPS or direct interference with other activities? هل العملية خالية من SIMOPS؟</td><td><input type="radio" name="ro5"></td><td><input type="radio" name="ro5"></td></tr>
+      <tr><td class="inum">6</td><td>Is the load involving only one lifting appliance? هل تشمل رافعة واحدة فقط؟</td><td><input type="radio" name="ro6"></td><td><input type="radio" name="ro6"></td></tr>
+      <tr><td class="inum">7</td><td>Does the lifting operation require basic slinging practices (including certified lifting points)? هل تتطلب ممارسات تعليق أساسية فقط؟</td><td><input type="radio" name="ro7"></td><td><input type="radio" name="ro7"></td></tr>
+      <tr><td class="inum">8</td><td>Are the crane operator visibility and communication with banksman ensured at all times? هل رؤية المشغل والتواصل مع المرشد مضمونان دائماً؟</td><td><input type="radio" name="ro8"></td><td><input type="radio" name="ro8"></td></tr>
+      <tr><td class="inum">9</td><td>Is the selected equipment certified, appropriate for intended use and correctly colour-coded? هل المعدة معتمدة ومناسبة ومرمزة؟</td><td><input type="radio" name="ro9"></td><td><input type="radio" name="ro9"></td></tr>
+      <tr><td class="inum">10</td><td>Is the lifting operation taking place over non-sensitive areas and easy to reach? هل المنطقة غير حساسة ويسهل الوصول إليها؟</td><td><input type="radio" name="ro10"></td><td><input type="radio" name="ro10"></td></tr>
+      <tr><td class="inum">11</td><td>Is the route clear from any overhead powerlines? هل المسار خالٍ من خطوط الكهرباء؟</td><td><input type="radio" name="ro11"></td><td><input type="radio" name="ro11"></td></tr>
+      <tr><td class="inum">12</td><td>Is the operation to be performed under favorable weather conditions (e.g., wind, wave, current)? هل ظروف الطقس ملائمة؟</td><td><input type="radio" name="ro12"></td><td><input type="radio" name="ro12"></td></tr>
+    </table>
+    <div class="ib warn" style="margin-top:8px"><div class="ii">⚠️</div><div>إذا كانت جميع الإجابات "YES" فالرفع روتيني. وإلا، استشر مشرفك المباشر. إذا أمكن المتابعة أعد التصنيف كغير روتيني. — If all YES → ROUTINE. Otherwise seek supervisor. If still needed, reclassify as NON-ROUTINE.</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">تفاصيل الرافعة — Details of the Lifting Appliance</div>
+    <div class="frow">
+      <div class="fg"><label>Type of Lifting Appliance</label><input type="text"></div>
+      <div class="fg"><label>Model & Serial ID</label><input type="text"></div>
+      <div class="fg"><label>Boom length [m]</label><input type="number"></div>
+      <div class="fg"><label>Max. Operative radius [m]</label><input type="number"></div>
+      <div class="fg"><label>SWL @ max radius [t]</label><input type="number"></div>
+    </div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">تفاصيل الأحمال — Details of the Load/s</div>
+    <div style="overflow-x:auto">
+      <table class="lt">
+        <tr><th>ID</th><th>Description of the load</th><th>Dimension LxHxW [m]</th><th>Check CoG</th><th>Weight [t]</th><th>Contingency [%]</th><th>DAF [%]</th><th>UC [%]</th></tr>
+        <tr><td>1</td><td><input></td><td><input></td><td><input type="checkbox"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+        <tr><td>2</td><td><input></td><td><input></td><td><input type="checkbox"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+        <tr><td>3</td><td><input></td><td><input></td><td><input type="checkbox"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+        <tr><td>4</td><td><input></td><td><input></td><td><input type="checkbox"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+        <tr><td>5</td><td><input></td><td><input></td><td><input type="checkbox"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+        <tr><td>6</td><td><input></td><td><input></td><td><input type="checkbox"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+      </table>
+    </div>
+    <div class="ib danger" style="margin-top:8px"><div class="ii">🔴</div><div>إذا تجاوز UC نسبة 80% من منحنى الحمل-الشعاع، يجب إعادة تصنيف العملية كـ NON-ROUTINE (SIMPLE عند 80%، COMPLEX عند 90%).</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">ملحقات الرفع — Details of the Lifting Accessories</div>
+    <div style="overflow-x:auto">
+      <table class="at">
+        <tr><th>ID</th><th>Pocket Card Use ✓</th><th>Type of Pocket Card</th><th>Accessory 1 Type</th><th>No.</th><th>SWL ✓</th><th>Accessory 2 Type</th><th>No.</th><th>SWL ✓</th><th>Accessory 3 Type</th><th>No.</th><th>SWL ✓</th></tr>
+        <tr><td>1</td><td><input type="checkbox"></td><td><input></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td></tr>
+        <tr><td>2</td><td><input type="checkbox"></td><td><input></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td></tr>
+        <tr><td>3</td><td><input type="checkbox"></td><td><input></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td></tr>
+        <tr><td>4</td><td><input type="checkbox"></td><td><input></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td><td><input></td><td><input type="number" style="width:40px"></td><td><input type="checkbox"></td></tr>
+      </table>
+    </div>
+    <div class="ib safe" style="margin-top:8px"><div class="ii">✅</div><div>ENSURE THAT ALL LIFTING EQUIPMENT HAVE BEEN CHECKED AND DEEMED SUITABLE AND SAFE — تأكد من فحص جميع معدات الرفع وأنها مناسبة وآمنة.</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">رسم تخطيطي — Lifting Sketch (As required)</div>
+    <div class="fg"><label>Sketch of the General Arrangement / Rigging [crane position / lifted item / obstacles]</label><textarea rows="4" placeholder="وصف الترتيب العام للرفع، موضع الرافعة، العوائق، وأي تفاصيل إضافية مطلوبة..."></textarea></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">الاعتبارات الفيزيائية والبيئية — Physical and Environmental Considerations</div>
+    <table class="ct">
+      <tr><th>Condition</th><th>Verification</th><th width="60">Check</th></tr>
+      <tr><td rowspan="3">Ground Conditions</td><td>Is the ground made safe (e.g., Placing steel plate)?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Are the outriggers evenly / adequately extended?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Is lay down / landing area(s) adequate in both size and load bearing capacity?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Obstacles</td><td>Has route to be travelled been selected and cleared of obstructions?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Lighting</td><td>Is the lighting condition adequate to perform the operations safely?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Demarcation</td><td>Have barriers been positioned to prevent access to unauthorized personnel?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Environment</td><td>Are the weather conditions within limits to avoid their effects on the safety of the lifting operation?</td><td><input type="checkbox"></td></tr>
+    </table>
+    <div class="ib danger" style="margin-top:8px"><div class="ii">🛑</div><div>IF ANY OF THE CONTROLS ARE NOT IN PLACE, THE OPERATION SHALL NOT START! — إذا لم يكن أي من الضوابط في مكانه، يجب عدم بدء العملية!</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">التواصل — Communication</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem;margin:8px 0">
+      <label><input type="checkbox"> Verbal / شفهي</label>
+      <label><input type="checkbox"> Radio / راديو</label>
+      <label><input type="checkbox"> Standard hand signals / إشارات يد قياسية</label>
+      <label><input type="checkbox"> Others / أخرى: <input type="text" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.2);color:var(--text);width:100px"></label>
+    </div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">الأفراد المشاركون — Personnel Involved*</div>
+    <table class="ct">
+      <tr><th>Position / الدور</th><th>Society / الشركة</th><th>Name / الاسم</th></tr>
+      <tr><td>Crane Operator / مشغل الرافعة</td><td><input class="tci" type="text" style="width:140px"></td><td><input class="tci" type="text" style="width:140px"></td></tr>
+      <tr><td>Banksman / PIC / المرشد</td><td><input class="tci" type="text" style="width:140px"></td><td><input class="tci" type="text" style="width:140px"></td></tr>
+      <tr><td>Slinger / المعلّق</td><td><input class="tci" type="text" style="width:140px"></td><td><input class="tci" type="text" style="width:140px"></td></tr>
+      <tr><td><input class="tci" type="text" style="width:140px" placeholder="دور إضافي"></td><td><input class="tci" type="text" style="width:140px"></td><td><input class="tci" type="text" style="width:140px"></td></tr>
+    </table>
+    <div class="ib warn" style="margin-top:8px"><div class="ii">⚠️</div><div>أي شخص في الفريق يمكنه في أي وقت إعلان "ALL STOP!" عند ملاحظة أي خطأ. Any person involved can call "ALL STOP!" at any time.<br>* يجب التحقق مسبقاً من خبرة ومؤهلات جميع الأفراد من قِبل BU LTA.</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">المراجعة والاعتماد — Review and Approval</div>
+    <div class="frow">
+      <div class="fg"><label>Prepared by</label><input type="text"></div>
+      <div class="fg"><label>Signature</label><input type="text"></div>
+      <div class="fg"><label>Date</label><input type="date"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Reviewed by</label><input type="text"></div>
+      <div class="fg"><label>Signature</label><input type="text"></div>
+      <div class="fg"><label>Date</label><input type="date"></div>
+    </div>
+  </div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mRout')">إغلاق</button><button class="btng" onclick="prt('mRout')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 6: NON-ROUTINE LIFTING PLAN -->
+<!-- ============================================================ -->
+<div class="mo" id="mNR">
+<div class="mdl">
+<div class="mhd"><div class="mtitle">⚙️ NON-ROUTINE LIFTING PLAN — APPENDIX 3</div><button class="mclose" onclick="closeM('mNR')">✕</button></div>
+<div class="mbody">
+  <div class="frow">
+    <div class="fg"><label>Lifting Plan No.</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+    <div class="fg"><label>Location</label><input type="text"></div>
+    <div class="fg"><label>Contractor</label><input type="text"></div>
+    <div class="fg"><label>Permit-To-Work No.</label><input type="text"></div>
+    <div class="fg"><label>Risk Assessment No.</label><input type="text"></div>
+  </div>
+  <div class="fg" style="margin-bottom:12px"><label>Description of lifting operation</label><textarea rows="2"></textarea></div>
+  <div class="fg" style="margin-bottom:16px"><label>Method Statement / Steps</label><textarea rows="3" placeholder="خطوات بيان الطريقة..."></textarea></div>
+
+  <div class="fsec">
+    <div class="fsect">تفاصيل الأحمال وحسابات الرفع — Details of Load/s (14 عموداً)</div>
+    <div style="overflow-x:auto">
+      <table class="lt" style="min-width:900px;font-size:.73rem">
+        <tr>
+          <th>① Item</th><th>② Load Dim. (mm)</th><th>③ Net Wt (t)</th><th>④ Contingency Factor</th>
+          <th>⑤=③×④ Gross Wt (t)</th><th>⑥ Hook Block Wt (t)</th><th>⑦ Aux. Attached (t)</th><th>⑧ Rigging (t)</th>
+          <th>⑨=⑤+⑥+⑦+⑧ SHL (t)</th><th>⑩ DAF×CoG</th><th>⑪=⑨×⑩ DHL (t)</th><th>⑫ Chart Cap (t)</th>
+          <th>⑬=⑨/⑫×100 UC% Static</th><th>⑭=⑪/⑫×100 UC% Dynamic</th>
+        </tr>
+        <tr><td>1</td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+        <tr><td>2</td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td></tr>
+      </table>
+    </div>
+    <div class="frow" style="margin-top:10px">
+      <div class="fg"><label>Centre of Gravity X =</label><input type="number"></div>
+      <div class="fg"><label>Y =</label><input type="number"></div>
+      <div class="fg"><label>Z =</label><input type="number"></div>
+      <div class="fg"><label>CoG Position</label><select><option>Known (by drawing)</option><option>Estimated position</option></select></div>
+    </div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">تفاصيل الرافعة — Details of the Lifting Appliance</div>
+    <div class="frow">
+      <div class="fg"><label>Type of Lifting Appliance</label><input type="text"></div>
+      <div class="fg"><label>Model & Serial ID</label><input type="text"></div>
+      <div class="fg"><label>Maximum Capacity</label><input type="text"></div>
+      <div class="fg"><label>Date of last Certification</label><input type="date"></div>
+      <div class="fg"><label>Boom length [m]</label><input type="number"></div>
+      <div class="fg"><label>Jib length [m] (if applicable)</label><input type="number"></div>
+      <div class="fg"><label>Fly jib offset [angle]</label><input type="number"></div>
+      <div class="fg"><label>Radius Pick (m)</label><input type="number"></div>
+      <div class="fg"><label>Radius Swing (m)</label><input type="number"></div>
+      <div class="fg"><label>Radius Lower (m)</label><input type="number"></div>
+      <div class="fg"><label>SWL at max involved radius [t]</label><input type="number"></div>
+      <div class="fg"><label>Max. wind speed allowed [m/s]</label><input type="number"></div>
+    </div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">ملحقات الرفع — Details of the Lifting Accessories</div>
+    <div class="ib info" style="margin-bottom:10px"><div class="ii">ℹ</div><div>الأنواع: Slings / Webbing / Chains / Shackles / Spreader Beam. حساب حمل السلينج = الوزن الإجمالي × Consequence Factor. عوامل SWL: D/d ratio, hitch mode, angle factor. * أرفق شهادات الملحقات.</div></div>
+    <div style="overflow-x:auto">
+      <table class="at">
+        <tr><th>Item</th><th>Rigging Gears Description</th><th>Serial ID</th><th>Hitch Mode</th><th>SWL (t)</th><th>Leg Tension (t)</th><th>Rigging Utilization Ratio (%)</th><th>Remarks</th></tr>
+        <tr><td>1 — Sling</td><td><input placeholder="Sling type, dimension"></td><td><input></td><td><select><option>Vertical</option><option>Choker</option><option>Basket</option></select></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td></tr>
+        <tr><td>2 — Bow Shackle</td><td><input></td><td><input></td><td><select><option>N/A</option></select></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td></tr>
+        <tr><td>3</td><td><input placeholder="Others (Lifting Points)"></td><td><input></td><td><select><option>Vertical</option><option>Choker</option><option>Basket</option></select></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td></tr>
+      </table>
+    </div>
+    <div class="frow" style="margin-top:10px">
+      <div class="fg"><label>Color code / رمز اللون</label><input type="text"></div>
+      <div class="fg"><label>Certification of Lifting Accessories</label><select><option>YES</option><option>NO</option></select></div>
+    </div>
+    <div style="font-size:.75rem;color:var(--muted);margin-top:6px">Show sling angles and Line tension calculation / أظهر زوايا السلينج وحسابات شد الخط</div>
+    <div class="ib safe" style="margin-top:8px"><div class="ii">✅</div><div>ENSURE THAT ALL LIFTING EQUIPMENT HAVE BEEN CHECKED AND DEEMED SUITABLE AND SAFE</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">رسم تخطيطي — Lifting Sketch</div>
+    <div class="fg"><label>Sketch of the General Arrangement / Rigging</label><textarea rows="4" placeholder="[crane position / lifted item / obstacles and any additional details]"></textarea></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">الأفراد المشاركون — Personnel Involved</div>
+    <table class="ct">
+      <tr><th>Position</th><th>Name</th><th>Qualification / Experience</th></tr>
+      <tr><td>Person-In-Charge (PIC)</td><td><input class="tci" type="text" style="width:130px"></td><td><input class="tci" type="text" style="width:160px"></td></tr>
+      <tr><td>Crane Operator</td><td><input class="tci" type="text" style="width:130px"></td><td><input class="tci" type="text" style="width:160px"></td></tr>
+      <tr><td>Banksman</td><td><input class="tci" type="text" style="width:130px"></td><td><input class="tci" type="text" style="width:160px"></td></tr>
+      <tr><td>Slinger</td><td><input class="tci" type="text" style="width:130px"></td><td><input class="tci" type="text" style="width:160px"></td></tr>
+      <tr><td><input class="tci" type="text" style="width:130px"></td><td><input class="tci" type="text" style="width:130px"></td><td><input class="tci" type="text" style="width:160px"></td></tr>
+    </table>
+    <div class="ib warn" style="margin-top:8px"><div class="ii">⚠️</div><div>Any person involved can call "ALL STOP!" at any time if something wrong is observed.</div></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">الاعتبارات الفيزيائية والبيئية</div>
+    <table class="ct">
+      <tr><th>Condition</th><th>Verification</th><th width="60">Check</th></tr>
+      <tr><td rowspan="3">Ground Conditions</td><td>Is the ground made safe (e.g., Placing steel plate)?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Are the outriggers evenly / adequately extended?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Is lay down / landing area(s) adequate?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Obstacles</td><td>Route cleared of obstructions?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Lighting</td><td>Lighting adequate?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Demarcation</td><td>Barriers for unauthorized personnel?</td><td><input type="checkbox"></td></tr>
+      <tr><td>Environment</td><td>Weather conditions within limits?</td><td><input type="checkbox"></td></tr>
+    </table>
+    <div class="ib danger" style="margin-top:8px"><div class="ii">🛑</div><div>IF ANY OF THE CONTROLS IS NOT IN PLACE, THE OPERATION SHALL NOT START!</div></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:.84rem;margin-top:10px">
+      <span>Communication: </span>
+      <label><input type="checkbox"> Verbal</label>
+      <label><input type="checkbox"> Radio</label>
+      <label><input type="checkbox"> Standard hand signals</label>
+      <label><input type="checkbox"> Others</label>
+    </div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">الحالات الحرجة والاحتياطات الخاصة — Operational Criticalities Identification</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:.8rem">
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Weight of load unknown / وزن الحمل غير معروف</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Lifting operation performed at night/low visibility / رفع ليلي</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> CoG position unclear / مركز الثقل غير واضح</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Limited clearance / restricted height or areas / مساحة محدودة</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Unstable load (High CoG or above lifting points) / حمل غير مستقر</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Lifting operation performed in SIMOPS condition</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Large, exposed wind surface / سطح كبير أمام الرياح</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Blind or partially blind lifts / رفع أعمى أو شبه أعمى</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> No dedicated lifting points / لا نقاط رفع مخصصة</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Fragile load / حمل هش</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> No dedicated rigging / لا معدات تعليق مخصصة</label>
+      <label style="display:flex;gap:7px;align-items:center"><input type="checkbox"> Load with sharp edges / حمل ذو حواف حادة</label>
+    </div>
+    <div class="fg" style="margin-top:12px"><label>Report additional information and proposed control measures / إجراءات التحكم المقترحة</label><textarea rows="3"></textarea></div>
+    <div class="fg"><label>SIMOPS Notes</label><textarea rows="2"></textarea></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">قرار LTA — LTA Decision</div>
+    <div class="ib info"><div class="ii">ℹ</div><div>The Non-Routine Simple lifting plan shall be submitted to LTA for review and approval. LTA shall evaluate and advise to:</div></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">
+      <label class="cbadge cc" style="cursor:pointer"><input type="radio" name="lta" style="margin-left:5px"> 🛑 STOP! — Further engineering inputs and risk assessment required</label>
+      <label class="cbadge cs" style="cursor:pointer"><input type="radio" name="lta" style="margin-left:5px"> ⚡ PROCEED WITH CAUTION! — All necessary actions taken, JSA updated</label>
+      <label class="cbadge cr" style="cursor:pointer"><input type="radio" name="lta" style="margin-left:5px"> ✅ GO! — Proceed following PIC instructions</label>
+    </div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">المستندات المرجعية — Reference Documents</div>
+    <div class="fg"><label>Reference Documents / Evidence / Attachments</label><textarea rows="2" placeholder="JSA/RA documents, certificates, engineering drawings..."></textarea></div>
+    <div class="ib warn"><div class="ii">⚠️</div><div>NOTE: HSE documentation (JSA/RA) shall be updated accordingly, in collaboration with HSE involved personnel, to reflect the proposed actions.</div></div>
+  </div>
+
+  <div class="frow">
+    <div class="fg"><label>Prepared by</label><input type="text"></div><div class="fg"><label>Signature</label><input type="text"></div><div class="fg"><label>Date</label><input type="date"></div>
+  </div>
+  <div class="frow">
+    <div class="fg"><label>Reviewed by</label><input type="text"></div><div class="fg"><label>Signature</label><input type="text"></div><div class="fg"><label>Date</label><input type="date"></div>
+  </div>
+  <div style="background:rgba(240,165,0,.06);border:1px solid rgba(240,165,0,.15);border-radius:10px;padding:14px;margin-top:8px">
+    <div style="font-size:.7rem;letter-spacing:2px;color:var(--gold);text-transform:uppercase;margin-bottom:10px">LTA Comments and Review / Reviewed and Acknowledged by LTA and PIC</div>
+    <div class="frow">
+      <div class="fg"><label>LTA</label><input type="text"></div><div class="fg"><label>Signature</label><input type="text"></div><div class="fg"><label>Date</label><input type="date"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>PIC</label><input type="text"></div><div class="fg"><label>Signature</label><input type="text"></div><div class="fg"><label>Date</label><input type="date"></div>
+    </div>
+    <div class="fg"><label>LTA Comments</label><textarea rows="3"></textarea></div>
+  </div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mNR')">إغلاق</button><button class="btng" onclick="prt('mNR')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 7: LOAD LIST -->
+<!-- ============================================================ -->
+<div class="mo" id="mLoad">
+<div class="mdl">
+<div class="mhd"><div class="mtitle">⚖️ LIFTING SUPERVISOR LOAD LIST</div><button class="mclose" onclick="closeM('mLoad')">✕</button></div>
+<div class="mbody">
+  <div class="frow">
+    <div class="fg"><label>Rig / المنصة</label><input type="text"></div>
+    <div class="fg"><label>Location / الموقع</label><input type="text"></div>
+    <div class="fg"><label>Date / التاريخ</label><input type="date"></div>
+  </div>
+  <div class="fsec">
+    <div class="fsect" style="color:var(--blue)">Load List Crane 1 — قائمة أحمال الرافعة 1</div>
+    <div style="overflow-x:auto">
+      <table class="lt">
+        <tr><th>S/n</th><th>Lifted Equipment</th><th>Net Weight (T)</th><th>Radius (m) *do not exceed</th><th>Boom Length (m)</th><th>Crane Capacity (T) *do not reduce</th><th>Required Rigging gears / capacity</th><th>Remark</th></tr>
+        <tr><td>1</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+        <tr><td>2</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+        <tr><td>3</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+        <tr><td>4</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+        <tr><td>5</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="fsec">
+    <div class="fsect" style="color:var(--gold)">Load List Crane 2 — قائمة أحمال الرافعة 2</div>
+    <div style="overflow-x:auto">
+      <table class="lt">
+        <tr><th>S/n</th><th>Lifted Equipment</th><th>Net Weight (T)</th><th>Radius (m) *do not exceed</th><th>Boom Length (m)</th><th>Crane Capacity (T) *do not reduce</th><th>Required Rigging gears / capacity</th><th>Remark</th></tr>
+        <tr><td>1</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+        <tr><td>2</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+        <tr><td>3</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+        <tr><td>4</td><td><input></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input type="number"></td><td><input></td><td><input></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="ib info"><div class="ii">ℹ</div><div>opi-hse-020-ZFOD-en-rev02 — * لا تتجاوز نصف القطر المحدد ولا تقلل من سعة الرافعة المحددة</div></div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mLoad')">إغلاق</button><button class="btng" onclick="prt('mLoad')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 8: RISK ASSESSMENT -->
+<!-- ============================================================ -->
+<div class="mo" id="mRisk">
+<div class="mdl">
+<div class="mhd"><div class="mtitle">⚠️ WORKPLACE RISK ASSESSMENT — P.A.E.R</div><button class="mclose" onclick="closeM('mRisk')">✕</button></div>
+<div class="mbody">
+  <div class="frow">
+    <div class="fg"><label>Company Name</label><input type="text"></div>
+    <div class="fg"><label>Site / Installation</label><input type="text"></div>
+    <div class="fg"><label>Assessment Ref. No.</label><input type="text"></div>
+    <div class="fg"><label>Activity Description</label><input type="text"></div>
+    <div class="fg"><label>Assessment Team Leader</label><input type="text"></div>
+    <div class="fg"><label>Assessment Team Members</label><input type="text"></div>
+    <div class="fg"><label>Date of Assessment</label><input type="date"></div>
+    <div class="fg"><label>Time of Assessment</label><input type="time"></div>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">خطوات العمل والمخاطر — Job Steps / Hazard / Initial Risk / Controls / Residual Risk</div>
+    <div class="ib info" style="margin-bottom:10px"><div class="ii">ℹ</div><div>Target P.A.E.R = Personnel · Assets · Environment · Reputation. الخطورة × الاحتمال = التقييم. تقييم H(عالي)/M(متوسط)/L(منخفض) للمخاطر المتبقية.</div></div>
+    <div id="riskRows">
+      <div style="display:grid;grid-template-columns:1fr 1.5fr 0.8fr 1fr 1.5fr 0.8fr 0.7fr;gap:6px;padding:6px 0;border-bottom:1px solid rgba(240,165,0,.15);font-size:.65rem;color:var(--gold);font-weight:700;letter-spacing:1px">
+        <span>Job Step</span><span>Hazard Description / Target P.A.E.R</span><span>Effects</span><span>Initial: Sev × Like</span><span>Controls & Recovery Measures</span><span>Residual: Sev × Like</span><span>H/M/L</span>
+      </div>
+    </div>
+    <button class="btno" style="margin-top:10px;font-size:.76rem" onclick="addRR()">+ إضافة خطوة عمل</button>
+  </div>
+
+  <div class="fsec">
+    <div class="fsect">مرجع المخاطر من ورقة Hazards — Hazard Consideration Examples</div>
+    <div id="hazardRefSmall"></div>
+  </div>
+
+  <div class="frow" style="margin-top:16px">
+    <div class="fg"><label>Assessment Team Leader (Print)</label><input type="text"></div>
+    <div class="fg"><label>Job Title</label><input type="text"></div>
+    <div class="fg"><label>Sign</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+    <div class="fg"><label>Approved By (Print)</label><input type="text"></div>
+    <div class="fg"><label>Job Title</label><input type="text"></div>
+    <div class="fg"><label>Sign</label><input type="text"></div>
+    <div class="fg"><label>Date</label><input type="date"></div>
+  </div>
+</div>
+<div class="mfoot"><button class="btno" onclick="closeM('mRisk')">إغلاق</button><button class="btng" onclick="prt('mRisk')">🖨 طباعة</button></div>
+</div></div>
+
+<!-- ============================================================ -->
+<!-- MODAL 9: MALFUNCTION REPORT -->
+<!-- ============================================================ -->
+<div class="mo" id="mMalf">
+<div class="mdl" style="max-width:640px">
+<div class="mhd"><div class="mtitle">🔧 APPLIANCE MALFUNCTION REPORT</div><button class="mclose" onclick="closeM('mMalf')">✕</button></div>
+<div class="mbody">
+  <div class="ib danger"><div class="ii">🛑</div><div>يجب توقف العملية فوراً عند اكتشاف أي عطل — Operations must STOP immediately upon malfunction detection.</div></div>
+  <div style="font-size:.78rem;color:var(--muted);margin:8px 0 14px">opi-hse-020-Zfod_en_r02 — This document is the property of Eni SpA. All rights reserved.</div>
+  <div class="fsec">
+    <div class="fsect">معلومات — Information</div>
+    <div class="frow">
+      <div class="fg"><label>Lifting Plan No.</label><input type="text"></div>
+      <div class="fg"><label>Date / التاريخ</label><input type="date"></div>
+      <div class="fg"><label>Location / الموقع</label><input type="text"></div>
+      <div class="fg"><label>Contractor / المقاول</label><input type="text"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Appliance Type / نوع الجهاز</label><input type="text"></div>
+      <div class="fg"><label>Appliance Capacity / القدرة</label><input type="text"></div>
+      <div class="fg"><label>Serial Number / الرقم التسلسلي</label><input type="text"></div>
+      <div class="fg"><label>Manufacturer Date / تاريخ الصنع</label><input type="date"></div>
+    </div>
+  </div>
+  <div class="fsec">
+    <div class="fsect">وصف العطل — Description of Malfunction</div>
+    <div class="fg"><textarea rows="6" placeholder="صف العطل بالتفصيل: متى حدث، أين بالضبط، ماذا لاحظت، الأعراض، أي أصوات أو روائح غير طبيعية..."></textarea></div>
+  </div>
+  <div class="fsec">
+    <div class="fsect">Photo(s) / الصور</div>
+    <div class="fg"><textarea rows="3" placeholder="وصف الصور المرفقة وأرقامها..."></textarea></div>
+  </div>
+  <div class="fsec">
+    <div class="fsect">التحقق والتوقيع — Checked By</div>
+    <table class="ct">
+      <tr><th>Checked by / فحص بواسطة</th><th>Date / التاريخ</th><th>Signature / التوقيع</th></tr>
+      <tr><td><input class="tci" type="text" style="width:150px"></td><td><input type="date" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.1);color:var(--text);font-family:Cairo,sans-serif;font-size:.78rem;padding:3px;width:130px"></td><td><input class="tci" type="text" style="width:130px"></td></tr>
+      <tr><td><input class="tci" type="text" style="width:150px"></td><td><input type="date" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.1);color:var(--text);font-family:Cairo,sans-serif;font-size:.78rem;padding:3px;width:130px"></td><td><input class="tci" type="text" style="width:130px"></td></tr>
+      <tr><td><input class="tci" type="text" style="width:150px"></td><td><input type="date" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.1);color:var(--text);font-family:Cairo,sans-serif;font-size:.78rem;padding:3px;width:130px"></td><td><input class="tci" type="text" style="width:130px"></td></tr>
+    </table>
+  </div>
+</div>
+<div class="mfoot">
+  <button class="btno" onclick="closeM('mMalf')">إغلاق</button>
+  <button class="btnd" onclick="alert('⚠️ تم إرسال تقرير العطل!\nOperations HALTED pending investigation.')">🚨 إرسال وإيقاف العمليات</button>
+  <button class="btng" onclick="prt('mMalf')">🖨 طباعة</button>
+</div>
+</div></div>
+
+<script>
+// ===================== THREE.JS 3D SCENE =====================
+(function(){
+  const cv = document.getElementById('c3d');
+  const ren = new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  ren.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const W=()=>cv.parentElement.offsetWidth, H=()=>cv.parentElement.offsetHeight;
+  ren.setSize(W(),H());
+
+  const sc = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(42,W()/H(),.1,300);
+  cam.position.set(14,9,20); cam.lookAt(0,3,0);
+
+  sc.add(new THREE.AmbientLight(0x1a2a44,1.4));
+  const dl=new THREE.DirectionalLight(0xf0a500,2); dl.position.set(12,22,12); dl.castShadow=true; sc.add(dl);
+  const pl=new THREE.PointLight(0x3d7fda,1.4,35); pl.position.set(-10,10,-6); sc.add(pl);
+  const pl2=new THREE.PointLight(0x2a9d8f,.8,25); pl2.position.set(8,4,-8); sc.add(pl2);
+
+  const M=(c,met=.85,rou=.2)=>new THREE.MeshStandardMaterial({color:c,metalness:met,roughness:rou});
+  const steel=M(0x2d3d5a), gold=M(0xf0a500,.7,.3,true), dark=M(0x141c2e,.5,.6), cable=M(0x888899,.8,.3);
+  gold.emissive=new THREE.Color(0xf0a500); gold.emissiveIntensity=.06;
+
+  // Ground
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x080b12,roughness:1}));
+  gnd.rotation.x=-Math.PI/2; sc.add(gnd);
+  sc.add(new THREE.GridHelper(60,60,0x1a2a3a,0x1a2a3a));
+
+  // TOWER CRANE
+  const mkBox=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);sc.add(m);return m;};
+  mkBox(3.2,.6,3.2,dark,0,.3,0);
+  const twr=mkBox(.7,9,.7,steel,0,5,0);
+  const cab=mkBox(1.2,1.2,1,gold,0,9.8,0);
+  const jib=mkBox(9,.35,.35,gold,3.5,9.8,0);
+  const cjib=mkBox(3.5,.3,.3,steel,-2.25,9.5,0);
+  mkBox(1.8,.9,.9,dark,-3.5,9.1,0);
+
+  const cableGeo=new THREE.CylinderGeometry(.03,.03,3.5,6);
+  const cableM=new THREE.Mesh(cableGeo,cable); cableM.position.set(5.5,8.1,0); sc.add(cableM);
+  const hook=new THREE.Mesh(new THREE.BoxGeometry(.55,.45,.35),gold); hook.position.set(5.5,6.3,0); sc.add(hook);
+  const load=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,1.1),dark); load.position.set(5.5,5.2,0); sc.add(load);
+  // load stripes
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.62,.15,1.12),new THREE.MeshStandardMaterial({color:0xf0a500,metalness:.5,roughness:.4}));
+  stripe.position.set(5.5,5.6,0); sc.add(stripe);
+
+  // FORKLIFT
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.4,1.1),gold); fl.position.set(-5.5,.7,4); sc.add(fl);
+  const cab2=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.9),new THREE.MeshStandardMaterial({color:0x1a2a44,metalness:.3,roughness:.7,transparent:true,opacity:.7})); cab2.position.set(-5.5,1.6,4); sc.add(cab2);
+  [-.8,.8].forEach(x=>[-.7,.7].forEach(z=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.22,14),dark);w.position.set(-5.5+x,.28,4+z*1.2);w.rotation.z=Math.PI/2;sc.add(w);}));
+  [-.25,.25].forEach(z=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,1.5),steel);f.position.set(-4.2,.3,4+z*1.2);sc.add(f);});
+  mkBox(.12,2.2,.12,steel,-4.28,1.4,4);
+
+  // SHIPPING CONTAINER on ground
+  const cont=new THREE.Mesh(new THREE.BoxGeometry(5,2.2,2),new THREE.MeshStandardMaterial({color:0x1a3a55,metalness:.4,roughness:.6}));
+  cont.position.set(5,1.1,-5); sc.add(cont);
+  [-.5,.5].forEach(y=>{const rib=new THREE.Mesh(new THREE.BoxGeometry(5.02,.06,2.02),new THREE.MeshStandardMaterial({color:0x2d4a6a,metalness:.5,roughness:.5}));rib.position.set(5,1.1+y,-5);sc.add(rib);});
+
+  // PARTICLES
+  const pts=[];
+  for(let i=0;i<80;i++){
+    const g=new THREE.SphereGeometry(.025+Math.random()*.035,6,6);
+    const col=[0xf0a500,0x3d7fda,0x2a9d8f,0x7c5cbf][i%4];
+    const m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.55});
+    const p=new THREE.Mesh(g,m);
+    p.position.set((Math.random()-.5)*22,Math.random()*11,(Math.random()-.5)*18);
+    p.userData={oy:p.position.y,s:.004+Math.random()*.008,a:.4+Math.random()*.8,i};
+    sc.add(p); pts.push(p);
+  }
+
+  let t=0;
+  function ani(){
+    requestAnimationFrame(ani); t+=.007;
+    // crane jib rotation
+    jib.rotation.y=Math.sin(t*.25)*.5;
+    cjib.rotation.y=Math.sin(t*.25)*.5;
+    cab.rotation.y=Math.sin(t*.25)*.5;
+    // load swing
+    const sx=Math.sin(t*.65)*1.1;
+    cableM.position.x=5.5+sx; hook.position.x=5.5+sx; load.position.x=5.5+sx; stripe.position.x=5.5+sx;
+    const bh=Math.abs(Math.sin(t*.45))*.4;
+    hook.position.y=6.3-bh; load.position.y=5.2-bh; stripe.position.y=5.6-bh;
+    load.rotation.y=t*.4;
+    // particles
+    pts.forEach(p=>{p.position.y=p.userData.oy+Math.sin(t*p.userData.s*60+p.userData.i)*p.userData.a;p.material.opacity=.25+Math.abs(Math.sin(t*.5+p.userData.i))*.45;});
+    // lights pulse
+    pl.intensity=1+Math.sin(t*1.8)*.4;
+    ren.render(sc,cam);
+  }
+  ani();
+  window.addEventListener('resize',()=>{cam.aspect=W()/H();cam.updateProjectionMatrix();ren.setSize(W(),H());});
+})();
+
+// ===================== RISK MATRIX =====================
+function buildMatrix(){
+  const el=document.getElementById('rmatrix');
+  const likes=['Rare\nنادر','Unlikely\nغير محتمل','Possible\nممكن','Likely\nمحتمل','Almost Certain\nشبه مؤكد'];
+  const sevs=['Catastrophic\nكارثي','Critical\nحرج','Marginal\nهامشي','Negligible\nمهمل','Insignificant\nضئيل'];
+  el.innerHTML='';
+  const bl=document.createElement('div');bl.className='rmh';el.appendChild(bl);
+  likes.forEach(l=>{const d=document.createElement('div');d.className='rmh';d.textContent=l;el.appendChild(d);});
+  sevs.forEach((s,si)=>{
+    const rl=document.createElement('div');rl.className='rmrl';rl.textContent=s;el.appendChild(rl);
+    likes.forEach((_,li)=>{
+      const sc=(si+1)*(li+1),cl=sc>=12?'rh':sc>=5?'rm':'rl';
+      const d=document.createElement('div');d.className=`rmc ${cl}`;d.textContent=sc;d.title=`${s.split('\n')[0]} × ${_.split('\n')[0]} = ${sc}`;
+      el.appendChild(d);
+    });
+  });
+}
+
+// ===================== HAZARD REFERENCE =====================
+const hazardData={
+  PEOPLE:{items:['New/Inexperienced personnel','Visitors/Unauthorised persons','Inadequate communications','Insufficient numbers','Competence'],effects:['Slips, trips & falls','Fire','Exposure to hazardous substances (Toxic, Corrosive, Irritant, Carcinogenic, Sensitising)','Exposure to noise']},
+  EQUIPMENT:{items:['Scaffolding/Ladders','Incorrect use of tools','Stability/Collapse of equipment','Maintenance','Equipment failures','Damaged/Faulty equipment'],effects:['Explosion','Burns','Hypothermia','Shock','Struck by objects']},
+  MATERIALS:{items:['Hazardous substances','Radioactive substances','Flammable','Explosive substances','Dimension/Weight','Waste'],effects:['Exposure to ionising radiation','Entanglement','Impact','Crush','Cuts/abrasions']},
+  ENVIRONMENT:{items:['Confined Spaces','Working at heights','Noise','Temperature','Lighting','Ventilation','Vibration','Weather'],effects:['Entrapment','Electrocution','Asphyxia','Drowning']},
+  PROCESS:{items:['Emergency arrangements','Incorrect procedure/process','Inadequate Safety Management System','Inadequate planning','Lack of training','Lack of information/instruction/supervision'],effects:['Stress','Pollution','Contamination','Financial liability']}
+};
+
+function buildHazardRef(containerId){
+  const el=document.getElementById(containerId);
+  el.innerHTML='';
+  Object.entries(hazardData).forEach(([cat,data])=>{
+    const div=document.createElement('div');div.className='hcat';
+    div.innerHTML=`<div class="hcatTitle">📌 ${cat}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div><div style="font-size:.65rem;color:var(--gold);margin-bottom:4px;letter-spacing:1px">HAZARD CONSIDERATIONS</div><div class="htags">${data.items.map(i=>`<span class="htag">${i}</span>`).join('')}</div></div>
+        <div><div style="font-size:.65rem;color:var(--red);margin-bottom:4px;letter-spacing:1px">EFFECTS (1.Personal Injury 2.Environmental 3.Equipment)</div><div class="htags">${data.effects.map(e=>`<span class="htag" style="border-color:rgba(230,57,70,.2)">${e}</span>`).join('')}</div></div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+// ===================== HIERARCHY =====================
+function buildHier(){
+  const steps=[
+    {n:'1',t:'الإزالة — ELIMINATION',d:'Does the task need to be done?',ex:'Use of mechanical device instead of manual handling',c:'#2a9d8f'},
+    {n:'2',t:'الاستبدال — SUBSTITUTION',d:'Can something else be used to reduce the risk?',ex:'Water-based paints instead of solvent-based · Pellet/liquid form instead of powder · Reduction in size/weight',c:'#45d670'},
+    {n:'3',t:'الضوابط الهندسية — ENGINEERING CONTROLS',d:'Can equipment be used to reduce the risk?',ex:'Local exhaust ventilation · Guarding · Isolations (mechanical/electrical) · Lighting · Enclosure',c:'#3d7fda'},
+    {n:'4',t:'العزل — SEGREGATION',d:'Can distance/barriers/guards prevent personnel exposure to hazard?',ex:'Access controls · Distance · Time · Engineering controls',c:'#7c5cbf'},
+    {n:'5',t:'تقليل التعرض — REDUCTION IN EXPOSURE',d:'Limit the number of personnel exposed and control the time exposed.',ex:'Hazardous work at low activity periods (nights/weekends) · Workplace design · Job rotation · Shift rotation',c:'#f4a261'},
+    {n:'6',t:'معدات الوقاية الشخصية — PPE',d:'Suitable and sufficient PPE, appropriate for the task?',ex:'Safety harness/inertia reel · Respiratory protective equipment · Chemical suit/gauntlets · Goggles/face mask',c:'#e63946'},
+    {n:'7',t:'الإجراءات — PROCEDURES',d:'Can procedures specify the safe system of work to reduce risks?',ex:'Permit to Work · Checklists · Workpacks · Risk assessments/JSA · Process maps',c:'#c1121f'},
+  ];
+  const el=document.getElementById('hierDiv');
+  el.innerHTML='';
+  steps.forEach((s,i)=>{
+    const w=100-i*4;
+    const d=document.createElement('div');
+    d.className='hstep';
+    d.style.cssText=`width:${w}%;margin:3px auto;border-right:4px solid ${s.c};`;
+    d.innerHTML=`<div class="hnum" style="background:${s.c}">${s.n}</div>
+      <div class="htxt"><div class="ht">${s.t}</div><div class="hd">${s.d}</div><div class="hex">${s.ex}</div></div>`;
+    el.appendChild(d);
+  });
+}
+
+// ===================== CATEGORY CALC =====================
+function calcCat(){
+  const cA=['ca1','ca2','ca3','ca4','ca5','ca6','ca7','ca8','ca9','ca10'];
+  const cB=['cb1','cb2','cb3','cb4','cb5','cb6','cb7','cb8','cb9','cb10','cb11','cb12'];
+  let isC=false,isS=false;
+  cA.forEach(n=>{const r=document.querySelector(`input[name="${n}"][value="y"]`);if(r&&r.checked)isC=true;});
+  if(!isC)cB.forEach(n=>{const r=document.querySelector(`input[name="${n}"][value="y"]`);if(r&&r.checked)isS=true;});
+  const res=document.getElementById('catRes'),cnt=document.getElementById('catResContent');
+  res.classList.add('show');
+  if(isC)cnt.innerHTML=`<div style="font-size:1.4rem;margin-bottom:6px">🔴</div><span class="cbadge cc" style="font-size:.95rem;padding:7px 18px;display:inline-flex;margin-bottom:10px">Non-Routine COMPLEX</span><p style="font-size:.8rem;color:var(--muted)">هذه العملية تتطلب خطة رفع غير روتينية معقدة، مراجعة هندسية، وموافقة LTA. Requires complex non-routine lifting plan, engineering review & LTA approval.</p>`;
+  else if(isS)cnt.innerHTML=`<div style="font-size:1.4rem;margin-bottom:6px">🟡</div><span class="cbadge cs" style="font-size:.95rem;padding:7px 18px;display:inline-flex;margin-bottom:10px">Non-Routine SIMPLE</span><p style="font-size:.8rem;color:var(--muted)">هذه العملية تتطلب خطة رفع غير روتينية بسيطة مع الاحتياطات اللازمة. Requires non-routine simple lifting plan with additional precautions and LTA review.</p>`;
+  else cnt.innerHTML=`<div style="font-size:1.4rem;margin-bottom:6px">🟢</div><span class="cbadge cr" style="font-size:.95rem;padding:7px 18px;display:inline-flex;margin-bottom:10px">ROUTINE</span><p style="font-size:.8rem;color:var(--muted)">لا تنطبق أي من النقاط السابقة. تُنفذ على أساس منتظم وتتضمن ممارسات تعليق أساسية. None of the above apply — routine lift with basic slinging practices.</p>`;
+}
+
+// ===================== RISK ROWS =====================
+let rrc=1;
+function addRR(){
+  const c=document.getElementById('riskRows');
+  const d=document.createElement('div');
+  d.style.cssText='display:grid;grid-template-columns:1fr 1.5fr 0.8fr 1fr 1.5fr 0.8fr 0.7fr;gap:6px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.035);align-items:center;';
+  const inp=(ph,w='')=>`<input type="text" placeholder="${ph}" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:6px 9px;color:var(--text);font-family:Cairo,sans-serif;font-size:.76rem;width:100%;${w}">`;
+  const sel=(opts)=>`<select style="background:var(--dark3);border:1px solid rgba(255,255,255,.09);border-radius:6px;padding:6px 4px;color:var(--text);font-family:Cairo,sans-serif;font-size:.74rem;width:100%">${opts}</select>`;
+  d.innerHTML=`${inp('Step '+rrc++)}${inp('Hazard + Target PAER')}${inp('Effects')}
+    <div style="display:flex;gap:3px">${sel('<option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>')}×${sel('<option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>')}</div>
+    ${inp('Controls & Recovery')}
+    <div style="display:flex;gap:3px">${sel('<option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>')}×${sel('<option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>')}</div>
+    ${sel('<option value="L" style="color:#2a9d8f">L — Low</option><option value="M" style="color:#f4a261">M — Medium</option><option value="H" style="color:#e63946">H — High</option>')}`;
+  c.appendChild(d);
+}
+
+// ===================== 3D EQUIPMENT GALLERY =====================
+// Each card is a self-contained Three.js scene built from primitives in a
+// SolidWorks/Rock-style CAD aesthetic: brushed steel, hazard stripes, soft
+// industrial lighting, slow auto-rotation + drag-to-rotate interaction.
+function build3DGallery(){
+  const wrap=document.getElementById('g3wrap'); if(!wrap) return;
+
+  const MODELS=[
+    {id:'mobile',  ic:'🏗', tag:'CRITICAL', tagCls:'crit', ttl:'Mobile Crane',     sub:'رافعة متنقلة · 90 Ton', desc:'رافعة متنقلة هيدروليكية بذراع تلسكوبي رباعي المراحل، مقصورة مشغل، ودعامات outriggers.', specs:['SWL 90T','Boom 42m','4×Outriggers']},
+    {id:'crawler', ic:'🚧', tag:'HEAVY',    tagCls:'med',  ttl:'Crawler Crane',    sub:'رافعة زاحفة · 250 Ton', desc:'رافعة زاحفة بذراع شبكي معدني (Lattice) ومجنزرات للأرض غير المستوية.', specs:['SWL 250T','Lattice Boom','Tracks']},
+    {id:'tower',   ic:'🗼', tag:'STATIC',   tagCls:'safe', ttl:'Tower Crane',      sub:'رافعة برجية · 18 Ton',  desc:'برج عمودي مع ذراع أفقي ومضاد ثقل — تستخدم في المنشآت العالية والثابتة.', specs:['Jib 60m','Hook Height 80m','Slewing']},
+    {id:'forklift',ic:'🚜', tag:'PRE-USE',  tagCls:'safe', ttl:'Forklift',         sub:'رافعة شوكية · 5 Ton',   desc:'رافعة شوكية صناعية بصارية مزدوجة وشوكتين، مقصورة محمية ROPS/FOPS.', specs:['SWL 5T','Mast 4.5m','Diesel']},
+    {id:'manlift', ic:'🦺', tag:'AERIAL',   tagCls:'med',  ttl:'Man Lift / MEWP',  sub:'رافعة أفراد · 26m',     desc:'منصة عمل متحركة بذراع مفصلي وسلة عمل مجهزة بنقاط ربط للحزام.', specs:['Height 26m','Basket 230kg','Articulated']},
+    {id:'truck',   ic:'🚚', tag:'TRANSPORT',tagCls:'safe', ttl:'Cargo Truck',      sub:'شاحنة نقل · 40 Ton',    desc:'شاحنة نقل أحمال ثقيلة مع منصة مسطحة Flatbed وحاوية مؤمنة بأحزمة.', specs:['Capacity 40T','6×4 Drive','Flatbed']},
+    {id:'sling',   ic:'🪝', tag:'RIGGING',  tagCls:'safe', ttl:'Sling & Shackle',  sub:'ملحقات الرفع',           desc:'مجموعة Slings رباعية الأرجل مع Shackles معتمدة وحلقة Master Link مركزية.', specs:['4-Leg','WLL 12T','Bow Shackle']},
+    {id:'permit',  ic:'📄', tag:'PTW',      tagCls:'crit', ttl:'Permit to Work',   sub:'تصاريح العمل',           desc:'تصور ثلاثي الأبعاد لنظام التصاريح: Hot Work · Cold Work · Confined Space · Electrical Isolation.', specs:['Hot','Cold','Confined','LOTO']},
+    {id:'sep',     ic:'🛢', tag:'OIL & GAS',tagCls:'med',  ttl:'Separator Vessel', sub:'فاصل ثلاثي الطور',       desc:'وعاء ضغط أفقي ثلاثي الطور (Gas/Oil/Water) بفتحات Manway ومنصة Catwalk.', specs:['ASME VIII','3-Phase','150 PSI']},
+  ];
+
+  MODELS.forEach(m=>{
+    const card=document.createElement('div'); card.className='g3card';
+    card.innerHTML=`
+      <span class="g3tag ${m.tagCls}">${m.tag}</span>
+      <span class="g3hint">DRAG · SCROLL</span>
+      <canvas class="g3cv" id="g3_${m.id}"></canvas>
+      <div class="g3meta">
+        <div class="g3ttl"><span class="ic">${m.ic}</span>${m.ttl}</div>
+        <div class="g3sub">${m.sub}</div>
+        <div class="g3desc">${m.desc}</div>
+        <div class="g3spec">${m.specs.map(s=>`<span class="g3sp">${s}</span>`).join('')}</div>
+      </div>`;
+    wrap.appendChild(card);
+    requestAnimationFrame(()=>initMiniScene(m.id));
+  });
+}
+
+// Material helpers
+function _mat(c,met,rou,emi){const m=new THREE.MeshStandardMaterial({color:c,metalness:met??.7,roughness:rou??.35});if(emi){m.emissive=new THREE.Color(emi);m.emissiveIntensity=.18;}return m;}
+function _box(g,w,h,d,mat,x,y,z,rx,ry,rz){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;g.add(m);return m;}
+function _cyl(g,rt,rb,h,mat,x,y,z,rx,ry,rz,seg){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||20),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;g.add(m);return m;}
+function _torus(g,r,t,mat,x,y,z,rx){const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,12,28),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;g.add(m);return m;}
+
+// Scene factory — returns a THREE.Group
+function _buildModel(id){
+  const g=new THREE.Group();
+  const STEEL=_mat(0x4a5a78,.85,.35), DARK=_mat(0x1a2436,.5,.6), GOLD=_mat(0xf0a500,.6,.4,0xf0a500),
+        BLACK=_mat(0x0e1320,.4,.7), RED=_mat(0xc1121f,.5,.4), GLASS=new THREE.MeshStandardMaterial({color:0x6fa8dc,metalness:.2,roughness:.1,transparent:true,opacity:.45}),
+        RUBBER=_mat(0x10131a,.2,.95), CABLE=_mat(0x999aa8,.85,.3), HAZARD=_mat(0xffc107,.5,.4);
+
+  if(id==='mobile'){
+    // Carrier chassis
+    _box(g,4.4,.55,1.6,DARK,0,.55,0);
+    // Outriggers
+    [-1.7,1.7].forEach(x=>[-1,1].forEach(z=>{_box(g,.35,.2,.35,GOLD,x,.18,z*1.0);_cyl(g,.06,.06,.6,STEEL,x,.42,z*1.0);}));
+    // Cab
+    _box(g,1.1,.85,1.3,GOLD,-1.5,1.25,0); _box(g,1.05,.5,1.25,GLASS,-1.5,1.55,0);
+    // Slewing platform
+    _cyl(g,.9,.9,.25,STEEL,.4,1.0,0); _cyl(g,.7,.7,.5,GOLD,.4,1.4,0);
+    // Telescopic boom (3 sections)
+    const boomG=new THREE.Group(); boomG.position.set(.4,1.55,0);
+    _box(boomG,4.5,.45,.45,GOLD,2.0,0,0);
+    _box(boomG,4.0,.38,.38,_mat(0xd99500,.6,.4),2.6,0,0);
+    _box(boomG,3.5,.32,.32,_mat(0xb87a00,.6,.4),3.1,0,0);
+    // Hazard stripes
+    [0,1,2,3].forEach(i=>_box(boomG,.15,.46,.46,BLACK,1+i*1,0,0));
+    boomG.rotation.z=Math.PI/8; g.add(boomG);
+    // Hook
+    const hp=new THREE.Vector3(5.8,2.6,0);
+    _cyl(g,.04,.04,2.5,CABLE,hp.x,hp.y-1.0,hp.z);
+    _torus(g,.18,.06,GOLD,hp.x,hp.y-2.4,hp.z,Math.PI/2);
+    // Wheels
+    [-1.5,-.4,.7,1.6].forEach(x=>[-.7,.7].forEach(z=>{_cyl(g,.32,.32,.22,RUBBER,x,.32,z,0,0,Math.PI/2,18);}));
+  }
+  else if(id==='crawler'){
+    // Tracks
+    [-.8,.8].forEach(z=>{_box(g,3.6,.4,.55,BLACK,0,.2,z); for(let i=-3;i<=3;i++)_box(g,.4,.42,.55,DARK,i*.5,.2,z);});
+    // Body
+    _box(g,2.4,1.0,1.6,GOLD,0,.95,0); _box(g,1.0,.7,1.4,GLASS,-.6,1.6,0);
+    // Counterweight
+    _box(g,1.0,.6,1.7,RED,1.1,1.5,0);
+    // Lattice boom — 8 segments
+    const lb=new THREE.Group(); lb.position.set(.6,1.5,0);
+    for(let i=0;i<10;i++){
+      const sx=i*.7;
+      _box(lb,.04,.04,1.0,STEEL,sx,.25,0); _box(lb,.04,.04,1.0,STEEL,sx,-.25,0);
+      _box(lb,.7,.04,.04,STEEL,sx-.35,.25,.5); _box(lb,.7,.04,.04,STEEL,sx-.35,-.25,.5);
+      _box(lb,.7,.04,.04,STEEL,sx-.35,.25,-.5); _box(lb,.7,.04,.04,STEEL,sx-.35,-.25,-.5);
+      // diagonals
+      _box(lb,.04,.6,.04,STEEL,sx-.35,0,.5,0,0,Math.PI/4);
+      _box(lb,.04,.6,.04,STEEL,sx-.35,0,-.5,0,0,Math.PI/4);
+    }
+    lb.rotation.z=Math.PI/3.5; g.add(lb);
+    // Hook block
+    _cyl(g,.04,.04,3.5,CABLE,5.2,2.2,0);
+    _box(g,.4,.5,.4,GOLD,5.2,.45,0); _torus(g,.2,.06,GOLD,5.2,.15,0,Math.PI/2);
+  }
+  else if(id==='tower'){
+    // Base pad
+    _box(g,2.2,.3,2.2,DARK,0,.15,0);
+    // Vertical mast — lattice
+    for(let y=0;y<14;y++){
+      const yy=.4+y*.5;
+      [-.4,.4].forEach(x=>[-.4,.4].forEach(z=>_box(g,.06,.5,.06,STEEL,x,yy,z)));
+      if(y%2===0){[-.4,.4].forEach(z=>_box(g,.85,.05,.05,STEEL,0,yy+.25,z));}
+      if(y%2===0){[-.4,.4].forEach(x=>_box(g,.05,.05,.85,STEEL,x,yy+.25,0));}
+    }
+    // Cab + slewing
+    _box(g,1.4,.7,1.0,GOLD,0,7.7,0); _box(g,.8,.5,.95,GLASS,.3,8.05,0);
+    // Jib (front)
+    const jib=new THREE.Group(); jib.position.set(0,8.1,0);
+    for(let i=0;i<10;i++){
+      const xx=.5+i*.7;
+      _box(jib,.05,.04,.5,STEEL,xx,.2,.25); _box(jib,.05,.04,.5,STEEL,xx,.2,-.25);
+      _box(jib,.05,.04,.5,STEEL,xx,-.2,.25); _box(jib,.05,.04,.5,STEEL,xx,-.2,-.25);
+      _box(jib,.7,.04,.05,STEEL,xx,.2,0);
+    }
+    // Counter-jib + weight
+    for(let i=0;i<3;i++){const xx=-(.5+i*.7); _box(jib,.05,.04,.4,STEEL,xx,.2,.2); _box(jib,.05,.04,.4,STEEL,xx,.2,-.2);}
+    _box(jib,.9,.5,.8,RED,-2.3,0,0);
+    g.add(jib);
+    // Trolley + hook
+    _box(g,.35,.18,.6,GOLD,4.5,7.95,0);
+    _cyl(g,.03,.03,3.5,CABLE,4.5,6.2,0);
+    _box(g,.3,.35,.3,GOLD,4.5,4.3,0);
+  }
+  else if(id==='forklift'){
+    // Body
+    _box(g,2.4,1.1,1.4,GOLD,0,.85,0); _box(g,1.4,.6,1.35,RED,-.5,1.7,0);
+    _box(g,1.1,.7,1.3,GLASS,-.5,1.6,0);
+    // ROPS frame
+    [-.55,.55].forEach(x=>[-.55,.55].forEach(z=>_cyl(g,.05,.05,1.3,STEEL,x-.4,2.0,z)));
+    _box(g,1.3,.05,1.2,STEEL,-.4,2.65,0);
+    // Mast
+    [-.25,.25].forEach(x=>_box(g,.1,3.2,.1,STEEL,1.3+x*.0,1.6,x*.7));
+    _box(g,.4,.1,1.5,STEEL,1.3,3.1,0);
+    // Carriage + forks
+    _box(g,.15,.6,1.4,STEEL,1.5,1.0,0);
+    _box(g,1.2,.08,.18,HAZARD,2.2,.6,-.45);
+    _box(g,1.2,.08,.18,HAZARD,2.2,.6,.45);
+    // Wheels
+    [-.9,.9].forEach(x=>[-.7,.7].forEach(z=>_cyl(g,.4,.4,.25,RUBBER,x,.4,z,0,0,Math.PI/2,20)));
+  }
+  else if(id==='manlift'){
+    // Tracked base
+    _box(g,2.4,.5,1.2,DARK,0,.3,0);
+    [-.7,.7].forEach(z=>{for(let i=-2;i<=2;i++)_box(g,.4,.45,.4,BLACK,i*.5,.25,z);});
+    // Turret
+    _cyl(g,.55,.55,.4,GOLD,0,.75,0);
+    // Articulated boom — segment 1
+    const a1=new THREE.Group(); a1.position.set(0,1.0,0);
+    _box(a1,3.5,.35,.35,GOLD,1.6,0,0);
+    a1.rotation.z=.7; g.add(a1);
+    // Joint + segment 2
+    const a2=new THREE.Group(); a2.position.set(0,3.2,0);
+    _box(a2,3.0,.3,.3,_mat(0xd99500,.6,.4),1.4,0,0);
+    a2.rotation.z=-.4; g.add(a2);
+    // Basket
+    const bk=new THREE.Vector3(3.2,4.0,0);
+    _box(g,.9,.08,.9,STEEL,bk.x,bk.y-.4,bk.z);
+    [-.4,.4].forEach(x=>[-.4,.4].forEach(z=>_cyl(g,.03,.03,.9,STEEL,bk.x+x,bk.y,bk.z+z)));
+    [0,.3,.6,.9].forEach(y=>{[ -.4,.4].forEach(x=>_box(g,.85,.04,.04,STEEL,bk.x,bk.y-.35+y*.3,bk.z+x));});
+    // Warning beacon
+    _cyl(g,.08,.08,.15,RED,0,1.25,0);
+  }
+  else if(id==='truck'){
+    // Cab
+    _box(g,1.6,1.4,1.6,GOLD,-2.2,1.2,0); _box(g,1.5,.6,1.55,GLASS,-2.2,1.7,0);
+    _box(g,.4,.6,1.4,_mat(0x222a3d,.5,.5),-1.5,1.2,0);
+    // Chassis
+    _box(g,5.5,.25,1.5,DARK,.3,.7,0);
+    // Flatbed
+    _box(g,4.2,.15,1.7,STEEL,1.0,.92,0);
+    // Container cargo
+    _box(g,3.8,1.4,1.5,_mat(0x1f4068,.4,.6),1.0,1.7,0);
+    [-.5,.5].forEach(y=>_box(g,3.85,.06,1.55,_mat(0x2d5a8a,.5,.5),1.0,1.7+y,0));
+    // Hazard stripes on cab
+    _box(g,1.62,.15,1.62,HAZARD,-2.2,.6,0);
+    // Wheels (10-wheeler)
+    [-2.6,-.5,.5,1.5,2.5].forEach(x=>[-.85,.85].forEach(z=>_cyl(g,.45,.45,.3,RUBBER,x,.45,z,0,0,Math.PI/2,20)));
+    // Tie-down straps (visual)
+    [0,1.5,3].forEach(x=>_box(g,.05,1.5,1.7,RED,-.5+x,1.7,0));
+  }
+  else if(id==='sling'){
+    // Master link at top
+    _torus(g,.45,.1,GOLD,0,3.0,0,Math.PI/2);
+    // 4-leg slings
+    const corners=[[1.2,0,1.2],[-1.2,0,1.2],[1.2,0,-1.2],[-1.2,0,-1.2]];
+    corners.forEach(c=>{
+      // sling rope — calc midpoint
+      const len=Math.sqrt(c[0]*c[0]+9+c[2]*c[2]);
+      const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,len,10),CABLE);
+      cyl.position.set(c[0]/2,1.5,c[2]/2);
+      const dir=new THREE.Vector3(c[0]-0,0-3,c[2]-0).normalize();
+      const up=new THREE.Vector3(0,1,0);
+      const q=new THREE.Quaternion().setFromUnitVectors(up,dir.negate());
+      cyl.quaternion.copy(q); g.add(cyl);
+      // shackle at bottom
+      _torus(g,.18,.05,GOLD,c[0],.15,c[2],Math.PI/2);
+      _box(g,.4,.1,.1,STEEL,c[0],.05,c[2]);
+    });
+    // Load below — palletized crate
+    _box(g,2.6,.2,2.6,_mat(0x6b4423,.2,.8),0,-.2,0);
+    _box(g,2.4,1.0,2.4,_mat(0x8b5a2b,.2,.7),0,.4,0);
+    // hazard stripes
+    [0,.3,-.3].forEach(y=>_box(g,2.42,.08,2.42,HAZARD,0,.4+y,0));
+  }
+  else if(id==='permit'){
+    // Central document plate
+    _box(g,2.6,.1,3.4,_mat(0xf0e8d4,.1,.7),0,1.5,0);
+    _box(g,2.4,.12,.4,GOLD,0,1.57,1.4);
+    // 4 PTW pillars around
+    const ptw=[
+      {p:[2.2,0,2.2], c:0xc1121f, lbl:'HOT'},   // hot
+      {p:[-2.2,0,2.2],c:0x3d7fda, lbl:'COLD'},
+      {p:[2.2,0,-2.2],c:0xf4a261, lbl:'CONF'},
+      {p:[-2.2,0,-2.2],c:0x2a9d8f, lbl:'LOTO'},
+    ];
+    ptw.forEach(p=>{
+      _cyl(g,.3,.4,1.6,_mat(p.c,.5,.4,p.c),p.p[0],.8,p.p[2]);
+      _cyl(g,.45,.45,.1,STEEL,p.p[0],1.65,p.p[2]);
+      // beam to center
+      const ln=Math.sqrt(p.p[0]*p.p[0]+p.p[2]*p.p[2]);
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,ln,8),_mat(p.c,.3,.5,p.c));
+      c.position.set(p.p[0]/2,1.55,p.p[2]/2);
+      const dir=new THREE.Vector3(-p.p[0],0,-p.p[2]).normalize();
+      const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dir.x,0,dir.z).normalize());
+      // simple rotate around Y
+      c.rotation.z=Math.PI/2; c.rotation.y=Math.atan2(p.p[2],p.p[0]);
+      g.add(c);
+    });
+    // Center seal
+    _cyl(g,.5,.5,.2,GOLD,0,1.7,0);
+    _torus(g,.5,.06,GOLD,0,1.8,0,Math.PI/2);
+  }
+  else if(id==='sep'){
+    // Saddle supports
+    [-1.8,1.8].forEach(x=>{_box(g,.3,1.2,1.6,STEEL,x,.6,0);_box(g,.32,.1,1.7,DARK,x,1.2,0);});
+    // Main horizontal vessel
+    const ves=_cyl(g,.95,.95,4.6,_mat(0xb8c0d0,.85,.25),0,1.7,0,0,0,Math.PI/2,32);
+    // End caps (hemispherical-ish)
+    _cyl(g,.95,.6,.4,_mat(0xa8b0c0,.85,.25),2.4,1.7,0,0,0,Math.PI/2,32);
+    _cyl(g,.6,.95,.4,_mat(0xa8b0c0,.85,.25),-2.4,1.7,0,0,0,Math.PI/2,32);
+    // Manway
+    _cyl(g,.35,.35,.15,GOLD,0,2.65,0);
+    _torus(g,.35,.05,STEEL,0,2.72,0,Math.PI/2);
+    // Inlet/outlet nozzles
+    _cyl(g,.18,.18,.7,STEEL,2.0,2.4,0); _cyl(g,.18,.18,.7,STEEL,-2.0,2.4,0);
+    _cyl(g,.14,.14,.5,STEEL,-1.0,2.5,0); _cyl(g,.14,.14,.5,STEEL,1.0,2.5,0);
+    // Catwalk platform
+    _box(g,4.0,.05,.5,STEEL,0,2.85,0);
+    // Handrails
+    [-.25,.25].forEach(z=>{_box(g,4.0,.03,.03,GOLD,0,3.25,z);_box(g,4.0,.03,.03,GOLD,0,3.05,z);});
+    [-2,-1,0,1,2].forEach(x=>[-.25,.25].forEach(z=>_box(g,.03,.4,.03,GOLD,x,3.05,z)));
+    // Pressure gauge
+    _cyl(g,.18,.18,.08,RED,0,3.45,.0,Math.PI/2);
+  }
+  return g;
+}
+
+function initMiniScene(id){
+  const cv=document.getElementById('g3_'+id); if(!cv) return;
+  const w=cv.clientWidth||300, h=cv.clientHeight||230;
+  const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  ren.setPixelRatio(Math.min(window.devicePixelRatio,2)); ren.setSize(w,h,false);
+  const sc=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(38,w/h,.1,200);
+
+  // Industrial lighting setup
+  sc.add(new THREE.AmbientLight(0x2a3550,1.1));
+  const key=new THREE.DirectionalLight(0xffd070,1.6); key.position.set(8,12,6); sc.add(key);
+  const fill=new THREE.DirectionalLight(0x6fa8dc,.8); fill.position.set(-7,4,-5); sc.add(fill);
+  const rim=new THREE.PointLight(0xf0a500,1.0,30); rim.position.set(-4,8,8); sc.add(rim);
+
+  // Tech ground grid
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x0a0f1a,roughness:1,metalness:.2}));
+  gnd.rotation.x=-Math.PI/2; gnd.position.y=0; sc.add(gnd);
+  const grid=new THREE.GridHelper(18,18,0x1f2a44,0x14202f); grid.position.y=.001; sc.add(grid);
+
+  const model=_buildModel(id); sc.add(model);
+
+  // Auto frame the model
+  const box=new THREE.Box3().setFromObject(model);
+  const center=box.getCenter(new THREE.Vector3());
+  const size=box.getSize(new THREE.Vector3());
+  const radius=Math.max(size.x,size.y,size.z)*.9;
+  const dist=radius/Math.tan((cam.fov/2)*Math.PI/180)*1.4;
+  const camState={az:Math.PI/4, el:Math.PI/7, d:dist, tx:center.x, ty:center.y, tz:center.z};
+  function applyCam(){
+    cam.position.x=camState.tx+camState.d*Math.cos(camState.el)*Math.sin(camState.az);
+    cam.position.y=camState.ty+camState.d*Math.sin(camState.el);
+    cam.position.z=camState.tz+camState.d*Math.cos(camState.el)*Math.cos(camState.az);
+    cam.lookAt(camState.tx,camState.ty,camState.tz);
+  }
+  applyCam();
+
+  // Pointer drag → rotate / wheel → zoom
+  let drag=false, lx=0, ly=0;
+  cv.addEventListener('pointerdown',e=>{drag=true; lx=e.clientX; ly=e.clientY; cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointerup',  e=>{drag=false;});
+  cv.addEventListener('pointerleave',()=>drag=false);
+  cv.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+    camState.az -= dx*.008;
+    camState.el = Math.max(-Math.PI/2.3,Math.min(Math.PI/2.3, camState.el + dy*.008));
+    applyCam();
+  });
+  cv.addEventListener('wheel',e=>{
+    e.preventDefault();
+    camState.d=Math.max(radius*.6,Math.min(radius*4, camState.d*(1+e.deltaY*.0012)));
+    applyCam();
+  },{passive:false});
+
+  // Auto-rotate when not dragging
+  let visible=true;
+  const io=new IntersectionObserver(es=>es.forEach(e=>visible=e.isIntersecting),{threshold:.1});
+  io.observe(cv);
+
+  function loop(){
+    requestAnimationFrame(loop);
+    if(!visible) return;
+    if(!drag){ camState.az += .003; applyCam(); }
+    ren.render(sc,cam);
+  }
+  loop();
+
+  window.addEventListener('resize',()=>{
+    const W=cv.clientWidth||300, H=cv.clientHeight||230;
+    ren.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix();
+  });
+}
+
+// ===================== MODAL =====================
+function openM(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden';}
+function closeM(id){document.getElementById(id).classList.remove('open');document.body.style.overflow='';}
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeM(m.id);}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.mo.open').forEach(m=>closeM(m.id));});
+
+// ===================== TABS =====================
+function stab(e,pre,tab){
+  document.querySelectorAll(`[id^="${pre}-"]`).forEach(p=>p.classList.remove('act'));
+  document.getElementById(`${pre}-${tab}`).classList.add('act');
+  e.currentTarget.parentElement.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('act'));
+  e.currentTarget.classList.add('act');
+}
+
+// ===================== PRINT =====================
+function prt(mid){
+  const html=document.getElementById(mid).querySelector('.mdl').innerHTML;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>LHSMS Form</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+    body{font-family:Cairo,sans-serif;padding:20px;direction:rtl;color:#000;font-size:11px;}
+    table{width:100%;border-collapse:collapse;margin:8px 0;}
+    th,td{border:1px solid #ccc;padding:5px 7px;text-align:right;}
+    th{background:#f0f0f0;font-weight:700;}
+    .mhd,.mclose,.mfoot .btno{display:none;}
+    .mbody,.mfoot{padding:0;}
+    input,select,textarea{border:none;border-bottom:1px solid #aaa;width:100%;padding:2px;background:#fff;font-family:Cairo,sans-serif;}
+    .tpane:not(.act){display:block!important}
+    .tbar{display:none;}
+    .btn,.btng,.btno,.btnd{display:none;}
+    .catres.show{display:block;border:2px solid #ccc;padding:10px;margin:10px 0;}
+    .ib{border:1px solid #ccc;padding:8px;margin:6px 0;border-radius:4px;}
+    h2{font-size:14px;border-bottom:2px solid #f0a500;padding-bottom:4px;margin:12px 0 8px;}
+    @media print{body{padding:0}*{-webkit-print-color-adjust:exact}}
+  </style></head><body><div style="text-align:center;border-bottom:3px solid #f0a500;margin-bottom:16px;padding-bottom:8px"><strong style="font-size:14px">LIFTING & HOISTING SAFETY MANAGEMENT SYSTEM</strong><br><span style="font-size:10px;color:#666">opi-hse-020-ZFOD-en-rev02 · ENI SpA</span></div>${html}</body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),600);
+}
+
+// ===================== INIT =====================
+buildMatrix();
+buildHazardRef('hazardRef');
+buildHazardRef('hazardRefSmall');
+buildHier();
+for(let i=0;i<4;i++) addRR();
+build3DGallery();
+</script>
+</body>
+</html>
